@@ -70,3 +70,52 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
+
+.mapboxgl-popup {
+  z-index: 9999 !important;
+}
+
+.segment-popup-container.mapboxgl-popup-anchor-center .mapboxgl-popup-content {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.segment-label {
+  background-color: rgba(251, 189, 35, 0.7);
+  color: white;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 14px;
+  margin-top: -5px;
+  font-weight: bold;
+  white-space: nowrap;
+  text-align: center;
+  transform-origin: center center;
+  user-select: none;
+}
+
+.temporary-distance-popup .mapboxgl-popup-content {
+  background-color: #2c2c2c;
+  color: #f0f0f0;
+  padding: 10px;
+  border-radius: 4px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  font-family: 'Arial', sans-serif;
+  font-size: 14px;
+}
+
+.final-distance-popup .mapboxgl-popup-content {
+  background-color: #2c2c2c;
+  color: #f0f0f0;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+  font-family: 'Arial', sans-serif;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.final-distance-popup .mapboxgl-popup-tip{
+  display: none !important;
+}
