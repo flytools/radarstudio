@@ -11,6 +11,8 @@
     "tailwind:init": "tailwindcss init -p"
   },
   "dependencies": {
+    "@mapbox/mapbox-gl-draw": "^1.5.0",
+    "@mapbox/togeojson": "^0.16.2",
     "@turf/turf": "^7.2.0",
     "gdal3.js": "^2.8.1",
     "geotiff": "^2.1.4-beta.0",
@@ -18,11 +20,15 @@
     "lucide-react": "^0.536.0",
     "mapbox-gl": "^3.14.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "react-toastify": "^11.0.5",
+    "uuid": "^11.1.0"
   },
   "devDependencies": {
+    "@types/mapbox__mapbox-gl-draw": "^1.4.9",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
+    "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.19",
     "eslint": "^8.57.0",

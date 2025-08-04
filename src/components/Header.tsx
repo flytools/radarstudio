@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { ChevronDown, Maximize, Minimize } from 'lucide-react';
 
 type HeaderProps = {
@@ -7,12 +7,13 @@ type HeaderProps = {
   activeProjection: 'mercator' | 'globe';
   onToggleFullscreen: () => void;
   isFullScreen: boolean;
+  onKmlFileSelect: (file: File) => void;
 };
 
 const DropdownItem = ({ children, onClick }: { children: React.ReactNode, onClick?: () => void }) => (
   <button 
     onClick={onClick} 
-    className="w-full text-left block px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-700 hover:text-white hover:border-amber-800"
+    className="w-full text-left block px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-700 hover:text-white"
   >
     {children}
   </button>
@@ -27,12 +28,12 @@ const Dropdown = ({ title, children }: { title: string, children: React.ReactNod
       onMouseEnter={() => setIsOpen(true)}
       onMouseLeave={() => setIsOpen(false)}
     >
-      <button className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-neutral-300 rounded-md hover:bg-neutral-700 hover:text-white hover:border-amber-800 focus:outline-none">
+      <button className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-neutral-300 rounded-md hover:bg-neutral-700 focus:outline-none">
         <span>{title}</span>
         <ChevronDown size={16} />
       </button>
       {isOpen && (
-        <div className="absolute left-0 mt-0 w-48 bg-neutral-800 border border-neutral-700 rounded-md shadow-lg z-20 ">
+        <div className="absolute left-0 mt-0 w-48 bg-neutral-800 border border-neutral-700 rounded-md shadow-lg z-20">
           <div className="py-1">
             {children}
           </div>
@@ -43,13 +44,26 @@ const Dropdown = ({ title, children }: { title: string, children: React.ReactNod
 };
 
 
-function Header({ onShowUploader, onProjectionChange, activeProjection, onToggleFullscreen, isFullScreen }: HeaderProps) {
+function Header({ onShowUploader, onProjectionChange, activeProjection, onToggleFullscreen, isFullScreen, onKmlFileSelect }: HeaderProps) {
+  const kmlFileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleKmlFileButtonClick = () => {
+    kmlFileInputRef.current?.click();
+  };
+  
+  const handleKmlFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      onKmlFileSelect(e.target.files[0]);
+      e.target.value = '';
+    }
+  };
+
   return (
     <header className="flex h-14 items-center justify-between bg-neutral-900 text-white px-4 shadow-md shrink-0 z-10">
       <nav className="flex items-center gap-2">
         <Dropdown title="DATA">
           <DropdownItem>New layer</DropdownItem>
-          <DropdownItem>Open file</DropdownItem>
+          <DropdownItem onClick={handleKmlFileButtonClick}>Open KML file</DropdownItem>
           <DropdownItem onClick={onShowUploader}>Open .tif image</DropdownItem>
           <DropdownItem>Clear workspace</DropdownItem>
         </Dropdown>
@@ -58,8 +72,8 @@ function Header({ onShowUploader, onProjectionChange, activeProjection, onToggle
           <DropdownItem>Edit 2</DropdownItem>
         </Dropdown>
         <Dropdown title="TOOLS">
-          <DropdownItem>Edit 1</DropdownItem>
-          <DropdownItem>Edit 2</DropdownItem>
+          <DropdownItem>Tool 1</DropdownItem>
+          <DropdownItem>Tool 2</DropdownItem>
         </Dropdown>
         <Dropdown title="HELP">
           <DropdownItem>User guide</DropdownItem>
@@ -71,32 +85,32 @@ function Header({ onShowUploader, onProjectionChange, activeProjection, onToggle
       <div className="flex items-center gap-2">
         <button
           onClick={() => onProjectionChange('globe')}
-          className={`px-3 py-1.5 text-sm font-medium rounded-md focus:outline-none transition-colors
-            ${activeProjection === 'globe' 
-              ? 'bg-amber-600 text-white hover:bg-amber-700' 
-              : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'}
-          `}
+          className={`px-3 py-1.5 text-sm font-medium rounded-md focus:outline-none transition-colors ${activeProjection === 'globe' ? 'bg-amber-600 text-white hover:bg-amber-700' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'}`}
         >
           3D
         </button>
         <button
           onClick={() => onProjectionChange('mercator')}
-          className={`px-3 py-1.5 text-sm font-medium rounded-md focus:outline-none transition-colors
-            ${activeProjection === 'mercator' 
-              ? 'bg-amber-600 text-white hover:bg-amber-700' 
-              : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'}
-          `}
+          className={`px-3 py-1.5 text-sm font-medium rounded-md focus:outline-none transition-colors ${activeProjection === 'mercator' ? 'bg-amber-600 text-white hover:bg-amber-700' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'}`}
         >
           2D
         </button>
         <button 
           onClick={onToggleFullscreen} 
-          className="p-2 text-neutral-300 rounded-full hover:bg-neutral-700 hover:text-white focus:outline-none hover:border-amber-800" 
+          className="p-2 text-neutral-300 rounded-full hover:bg-neutral-700" 
           title={isFullScreen ? "Sair da tela cheia" : "Tela cheia"}
         >
           {isFullScreen ? <Minimize size={18} /> : <Maximize size={18} />}
         </button>
       </div>
+
+      <input 
+        type="file" 
+        ref={kmlFileInputRef} 
+        onChange={handleKmlFileChange} 
+        accept=".kml"
+        style={{ display: 'none' }} 
+      />
     </header>
   );
 }

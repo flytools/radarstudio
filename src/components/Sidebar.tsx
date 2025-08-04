@@ -1,37 +1,193 @@
 import React, { useState, useEffect } from 'react';
 import GeoTiffUploader from './GeoTiffUploader';
-import { UploadCloud, Settings, Terminal } from 'lucide-react';
+import KmlForm from './KmlForm';
+import { UploadCloud, Settings, Terminal, Trash2 } from 'lucide-react';
+import { toast } from 'react-toastify';
+
+const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature, onSave: (feature: GeoJSON.Feature) => void, onDelete: () => void }) => {
+  const [name, setName] = useState(feature.properties?.name || '');
+  const [colorAttribute, setColorAttribute] = useState(feature.properties?.['color-attribute'] || '');
+  const [dashInterval, setDashInterval] = useState(feature.properties?.['dash-interval'] || 0);
+  const [prefix, setPrefix] = useState(feature.properties?.prefix || '');
+  const [useNameAsPrefix, setUseNameAsPrefix] = useState(feature.properties?.['use-name-as-prefix'] || false);
+  const [polygonType, setPolygonType] = useState(feature.properties?.['polygon-type'] || 'STATIC');
+  const [polygonTypeValue, setPolygonTypeValue] = useState(feature.properties?.['polygon-type-value'] || '');
+  const [fillColor, setFillColor] = useState(feature.properties?.['fill-color'] || '#000000');
+  const [strokeWidth, setStrokeWidth] = useState(feature.properties?.['stroke-width'] || 1);
+  const [strokeColor, setStrokeColor] = useState(feature.properties?.['stroke-color'] || '#000000');
+  const [fillColorClear, setFillColorClear] = useState(feature.properties?.['fill-color-clear'] || false);
+
+  const isLine = feature.geometry.type === 'LineString';
+  const isPolygon = feature.geometry.type === 'Polygon';
+
+  useEffect(() => {
+    if (feature.properties) {
+        setName(feature.properties.name || '');
+        setColorAttribute(feature.properties['color-attribute'] || '');
+        setDashInterval(feature.properties['dash-interval'] || 0);
+        setPrefix(feature.properties.prefix || '');
+        setUseNameAsPrefix(feature.properties['use-name-as-prefix'] || false);
+        setPolygonType(feature.properties['polygon-type'] || 'STATIC');
+        setPolygonTypeValue(feature.properties['polygon-type-value'] || '');
+        setFillColor(feature.properties['fill-color'] || '#000000');
+        setStrokeWidth(feature.properties['stroke-width'] || 1);
+        setStrokeColor(feature.properties['stroke-color'] || '#000000');
+        setFillColorClear(feature.properties['fill-color-clear'] || false);
+    }
+  }, [feature]);
+
+  const handleSave = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation(); 
+    const updatedFeature = {
+      ...feature,
+      properties: { 
+        ...feature.properties, 
+        name,
+        'color-attribute': colorAttribute,
+        'dash-interval': dashInterval,
+        prefix,
+        'use-name-as-prefix': useNameAsPrefix,
+        'polygon-type': polygonType,
+        'polygon-type-value': polygonTypeValue,
+        'fill-color': fillColor,
+        'stroke-width': strokeWidth,
+        'stroke-color': strokeColor,
+        'fill-color-clear': fillColorClear
+      }
+    };
+    onSave(updatedFeature);
+    toast.success("Properties saved successfully!");
+  };
+
+  return (
+    <div className="w-full space-y-4">
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-bold text-amber-500">Edit Feature</h3>
+        <button onClick={onDelete} title="Delete Feature" className="p-2 text-red-500 hover:bg-neutral-700 rounded-md">
+          <Trash2 size={18} />
+        </button>
+      </div>
+      
+      <div>
+        <label htmlFor="feature-name" className="block font-semibold text-neutral-100 mb-2">Name</label>
+        <input id="feature-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+      </div>
+
+      {isLine && (
+        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label htmlFor="color-attribute" className="block font-semibold text-neutral-100 mb-2">Color Attribute</label>
+                <select id="color-attribute" value={colorAttribute} onChange={(e) => setColorAttribute(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
+                <option value="">""</option>
+                <option>APRON</option> <option>BUILDING</option> <option>COAST</option> <option>DANGER</option> <option>PIER</option> <option>PROHIBIT</option> <option>RESTRICT</option> <option>RUNWAY</option> <option>STOPBAR</option> <option>TEXI_CENTER</option> <option>TAXIWAY</option>
+                </select>
+            </div>
+
+            <div>
+                <label htmlFor="dash-interval" className="block font-semibold text-neutral-100 mb-2">Dash Interval</label>
+                <input id="dash-interval" type="number" value={dashInterval} onChange={(e) => setDashInterval(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+
+            <div>
+                <label htmlFor="prefix" className="block font-semibold text-neutral-100 mb-2">Prefix</label>
+                <input id="prefix" type="text" value={prefix} onChange={(e) => setPrefix(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+
+            <div className="flex items-center gap-2">
+                <input id="use-name-as-prefix" type="checkbox" checked={useNameAsPrefix} onChange={(e) => setUseNameAsPrefix(e.target.checked)} className="form-checkbox h-5 w-5 rounded bg-neutral-800 text-amber-500 border-neutral-600 focus:ring-amber-500"/>
+                <label htmlFor="use-name-as-prefix" className="text-neutral-100">Use name as prefix</label>
+            </div>
+        </div>
+      )}
+
+      {isPolygon && (
+        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label htmlFor="polygon-type" className="block font-semibold text-neutral-100 mb-2">Polygon Type</label>
+                <select id="polygon-type" value={polygonType} onChange={(e) => setPolygonType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
+                    <option value="">""</option>
+                    <option value="STATIC">STATIC</option>
+                    <option value="DYNAMIC">DYNAMIC</option>
+                </select>
+            </div>
+
+            {polygonType === 'DYNAMIC' && (
+                <div>
+                    <label htmlFor="polygon-type-value" className="block font-semibold text-neutral-100 mb-2">Polygon Type Value</label>
+                    <input id="polygon-type-value" type="text" value={polygonTypeValue} onChange={(e) => setPolygonTypeValue(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+                </div>
+            )}
+
+            <div>
+                <label htmlFor="fill-color" className="block font-semibold text-neutral-100 mb-2">Fill Color</label>
+                <div className="flex items-center gap-2">
+                    <input id="fill-color-picker" type="color" value={fillColor} onChange={(e) => setFillColor(e.target.value)} className="w-1/4 h-10 p-1 rounded-md bg-neutral-800 cursor-pointer"/>
+                    <input id="fill-color-text" type="text" value={fillColor} onChange={(e) => setFillColor(e.target.value)} className="w-3/4 p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+                </div>
+            </div>
+
+            <div>
+                <label htmlFor="stroke-width" className="block font-semibold text-neutral-100 mb-2">Stroke Width</label>
+                <input id="stroke-width" type="number" value={strokeWidth} onChange={(e) => setStrokeWidth(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+
+            <div>
+                <label htmlFor="stroke-color" className="block font-semibold text-neutral-100 mb-2">Stroke Color</label>
+                <div className="flex items-center gap-2">
+                    <input id="stroke-color-picker" type="color" value={strokeColor} onChange={(e) => setStrokeColor(e.target.value)} className="w-1/4 h-10 p-1 rounded-md bg-neutral-800 cursor-pointer"/>
+                    <input id="stroke-color-text" type="text" value={strokeColor} onChange={(e) => setStrokeColor(e.target.value)} className="w-3/4 p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+                </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+                <input id="fill-color-clear" type="checkbox" checked={fillColorClear} onChange={(e) => setFillColorClear(e.target.checked)} className="form-checkbox h-5 w-5 rounded bg-neutral-800 text-amber-500 border-neutral-600 focus:ring-amber-500"/>
+                <label htmlFor="fill-color-clear" className="text-neutral-100">Fill Color Clear</label>
+            </div>
+        </div>
+      )}
+      
+      <button 
+        onClick={handleSave}
+        className="w-full px-4 py-2 mt-4 text-sm font-medium text-white rounded-md bg-amber-600 hover:bg-amber-700 focus:outline-none"
+      >
+        Save Properties
+      </button>
+    </div>
+  );
+}
+
 
 type SidebarProps = {
   view: string | null;
   onFileSelect: (file: File) => void;
   onOpacityChange: (opacity: number) => void;
+  kmlContent: string | null;
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
+  selectedFeature: GeoJSON.Feature | null;
+  onFeatureUpdate: (feature: GeoJSON.Feature) => void;
+  onDeleteFeature: () => void;
 };
 
-const Sidebar = ({ view, onFileSelect, onOpacityChange }: SidebarProps) => {
-  const [activeTab, setActiveTab] = useState('Input');
-
-  useEffect(() => {
-    if (view === 'uploader') {
-      setActiveTab('Input');
-    }
-  }, [view]);
+const Sidebar = ({ view, onFileSelect, onOpacityChange, kmlContent, activeTab, setActiveTab, selectedFeature, onFeatureUpdate, onDeleteFeature }: SidebarProps) => {
 
   const renderTabContent = () => {
     switch (activeTab) {
       case 'Input':
-        if (view === 'uploader') {
-          return <GeoTiffUploader onFileSelect={onFileSelect} onOpacityChange={onOpacityChange} />;
-        }
+        if (view === 'uploader') return <GeoTiffUploader onFileSelect={onFileSelect} onOpacityChange={onOpacityChange} />;
+        if (kmlContent) return <KmlForm kmlContent={kmlContent} />;
         return (
           <div className="text-center text-neutral-400 p-8">
-            <p>Utilize o menu <span className="font-semibold text-neutral-200">DATA &gt; Open .tif image</span> para começar.</p>
+            <p>Use the menu <span className="font-semibold text-neutral-200">DATA &gt; Open .tif image</span> or <span className="font-semibold text-neutral-200">DATA &gt; Open KML file</span> to get started.</p>
           </div>
         );
       case 'Output':
-        return <div className="text-neutral-400 p-4">Conteúdo da aba Output aqui...</div>;
+        return <div className="text-neutral-400 p-4">Output tab content here...</div>;
       case 'Options':
-        return <div className="text-neutral-400 p-4">Conteúdo da aba Options aqui...</div>;
+        if (selectedFeature) {
+          return <FeatureEditor feature={selectedFeature} onSave={onFeatureUpdate} onDelete={onDeleteFeature} />;
+        }
+        return <div className="text-neutral-400 p-4">Select or draw a feature on the map to edit.</div>;
       default:
         return null;
     }
@@ -40,11 +196,7 @@ const Sidebar = ({ view, onFileSelect, onOpacityChange }: SidebarProps) => {
   const TabButton = ({ name, icon }: { name: string, icon: React.ReactNode }) => (
     <button
       onClick={() => setActiveTab(name)}
-      className={`flex-1 flex items-center justify-center gap-2 p-3 text-sm font-medium border-b-2 transition-colors hover:border-amber-800 ${
-        activeTab === name
-          ? 'border-amber-500 text-amber-500'
-          : 'border-transparent text-neutral-400 hover:text-neutral-200'
-      }`}
+      className={`flex-1 flex items-center justify-center gap-2 p-3 text-sm font-medium border-b-2 transition-colors hover:border-amber-800 ${ activeTab === name ? 'border-amber-500 text-amber-500' : 'border-transparent text-neutral-400 hover:text-neutral-200' }`}
     >
       {icon}
       {name}
@@ -58,7 +210,6 @@ const Sidebar = ({ view, onFileSelect, onOpacityChange }: SidebarProps) => {
         <TabButton name="Output" icon={<Terminal size={16} />} />
         <TabButton name="Options" icon={<Settings size={16} />} />
       </div>
-
       <div className="flex-1 p-6 overflow-y-auto">
         {renderTabContent()}
       </div>
