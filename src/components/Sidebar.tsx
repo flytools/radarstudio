@@ -192,7 +192,7 @@ const OutputDisplay = ({ output, onOutputChange }: { output: string, onOutputCha
         theme={okaidia}
         extensions={[EditorView.theme({
             '&': {
-                fontSize: '14px',
+                fontSize: '11px',
             }
         })]}
         onChange={(value) => onOutputChange(value)}
@@ -205,14 +205,6 @@ const OutputDisplay = ({ output, onOutputChange }: { output: string, onOutputCha
             <h3 className="text-lg font-bold text-amber-500">Export Result</h3>
             <div className="flex items-center gap-2">
                 <button
-                    onClick={() => setIsExpanded(true)}
-                    title="Expand Editor"
-                    className="flex items-center gap-2 px-3 py-1 text-sm rounded-md bg-neutral-700 hover:bg-neutral-600 text-neutral-300"
-                >
-                    <Maximize size={14} />
-                    Expand
-                </button>
-                <button
                     onClick={handleCopy}
                     title="Copy to Clipboard"
                     className="flex items-center gap-2 px-3 py-1 text-sm rounded-md bg-neutral-700 hover:bg-neutral-600 text-neutral-300"
@@ -220,9 +212,17 @@ const OutputDisplay = ({ output, onOutputChange }: { output: string, onOutputCha
                     <Clipboard size={14} />
                     Copy
                 </button>
+                <button
+                    onClick={() => setIsExpanded(true)}
+                    title="Expand Editor"
+                    className="flex items-center gap-2 px-3 py-1 text-sm rounded-md bg-neutral-700 hover:bg-neutral-600 text-neutral-300"
+                >
+                    <Maximize size={14} />
+                    Expand
+                </button>
             </div>
         </div>
-        <div className="flex-1 rounded-md overflow-hidden border border-neutral-700 overflow-y-auto">
+        <div className="flex-1 rounded-md overflow-hidden border border-neutral-700">
             {codeEditorComponent}
         </div>
 
@@ -238,7 +238,7 @@ const OutputDisplay = ({ output, onOutputChange }: { output: string, onOutputCha
                         <X size={24} />
                     </button>
                 </div>
-                <div className="flex-1 rounded-md overflow-hidden border border-neutral-700 overflow-y-auto">
+                <div className="flex-1 rounded-md overflow-hidden border border-neutral-700">
                     {codeEditorComponent}
                 </div>
             </div>
@@ -262,15 +262,16 @@ type SidebarProps = {
   onExport: (formState: any) => void;
   exportOutput: string;
   onExportOutputChange: (value: string) => void;
+  tiffInputRef: React.RefObject<HTMLInputElement>;
 };
 
-const Sidebar = ({ view, onFileSelect, onOpacityChange, activeTab, setActiveTab, selectedFeature, onFeatureUpdate, onDeleteFeature, tiffBlob, onRemoveTiff, onExport, exportOutput, onExportOutputChange }: SidebarProps) => {
+const Sidebar = ({ view, onFileSelect, onOpacityChange, activeTab, setActiveTab, selectedFeature, onFeatureUpdate, onDeleteFeature, tiffBlob, onRemoveTiff, onExport, exportOutput, onExportOutputChange, tiffInputRef }: SidebarProps) => {
 
   const renderTabContent = () => {
     switch (activeTab) {
       case 'Input':
         if (view === 'uploader') {
-          return <GeoTiffUploader onFileSelect={onFileSelect} onOpacityChange={onOpacityChange} tiffBlob={tiffBlob} onRemoveTiff={onRemoveTiff} />;
+          return <GeoTiffUploader onFileSelect={onFileSelect} onOpacityChange={onOpacityChange} tiffBlob={tiffBlob} onRemoveTiff={onRemoveTiff} tiffInputRef={tiffInputRef} />;
         }
         if (view === 'export-form') {
           return <ExportForm onExport={onExport} />;

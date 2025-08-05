@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { ChevronDown, Maximize, Minimize } from 'lucide-react';
 
 type HeaderProps = {
@@ -10,14 +10,16 @@ type HeaderProps = {
   onKmlFileSelect: (file: File) => void;
   onClearWorkspace: () => void;
   onShowExportForm: () => void;
+  kmlInputRef: React.RefObject<HTMLInputElement>;
 };
 
-const DropdownItem = ({ children, onClick }: { children: React.ReactNode, onClick?: () => void }) => (
+const DropdownItem = ({ children, onClick, shortcut }: { children: React.ReactNode, onClick?: () => void, shortcut?: string }) => (
   <button 
     onClick={onClick} 
-    className="w-full text-left block px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-700 hover:text-white"
+    className="w-full text-left flex justify-between items-center px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-700 hover:text-white"
   >
-    {children}
+    <span>{children}</span>
+    {shortcut && <span className="text-xs text-neutral-500">{shortcut}</span>}
   </button>
 );
 
@@ -46,11 +48,10 @@ const Dropdown = ({ title, children }: { title: string, children: React.ReactNod
 };
 
 
-function Header({ onShowUploader, onProjectionChange, activeProjection, onToggleFullscreen, isFullScreen, onKmlFileSelect, onClearWorkspace, onShowExportForm }: HeaderProps) {
-  const kmlFileInputRef = useRef<HTMLInputElement>(null);
-
+function Header({ onShowUploader, onProjectionChange, activeProjection, onToggleFullscreen, isFullScreen, onKmlFileSelect, onClearWorkspace, onShowExportForm, kmlInputRef }: HeaderProps) {
+  
   const handleKmlFileButtonClick = () => {
-    kmlFileInputRef.current?.click();
+    kmlInputRef.current?.click();
   };
   
   const handleKmlFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -64,10 +65,10 @@ function Header({ onShowUploader, onProjectionChange, activeProjection, onToggle
     <header className="flex h-14 items-center justify-between bg-neutral-900 text-white px-4 shadow-md shrink-0 z-10">
       <nav className="flex items-center gap-2">
         <Dropdown title="DATA">
-          <DropdownItem onClick={handleKmlFileButtonClick}>Open KML file</DropdownItem>
-          <DropdownItem onClick={onShowUploader}>Open .tif image</DropdownItem>
-          <DropdownItem onClick={onShowExportForm}>Export</DropdownItem>
-          <DropdownItem onClick={onClearWorkspace}>Clear workspace</DropdownItem>
+          <DropdownItem onClick={handleKmlFileButtonClick} shortcut="Ctrl+K">Open KML file</DropdownItem>
+          <DropdownItem onClick={onShowUploader} shortcut="Ctrl+I">Open .tif image</DropdownItem>
+          <DropdownItem onClick={onShowExportForm} shortcut="Ctrl+E">Export</DropdownItem>
+          <DropdownItem onClick={onClearWorkspace} shortcut="Ctrl+C">Clear workspace</DropdownItem>
         </Dropdown>
         <Dropdown title="EDIT">
           <DropdownItem>Edit 1</DropdownItem>
@@ -108,7 +109,7 @@ function Header({ onShowUploader, onProjectionChange, activeProjection, onToggle
 
       <input 
         type="file" 
-        ref={kmlFileInputRef} 
+        ref={kmlInputRef} 
         onChange={handleKmlFileChange} 
         accept=".kml"
         style={{ display: 'none' }} 

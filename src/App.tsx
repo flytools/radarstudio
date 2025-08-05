@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Map from './components/Map';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
@@ -49,7 +49,7 @@ const convertToVTX = (coord, type) => {
     let hemisphere;
     if (type === 'lat') {
         hemisphere = coord >= 0 ? 'N' : 'S';
-    } else {
+    } else { // lon
         hemisphere = coord >= 0 ? 'E' : 'W';
     }
 
@@ -106,6 +106,67 @@ function App() {
   const [draw, setDraw] = useState<MapboxDraw | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
+
+  const kmlInputRef = useRef<HTMLInputElement>(null);
+  const tiffInputRef = useRef<HTMLInputElement>(null);
+
+  const showUploader = () => {
+    setSidebarView('uploader');
+    setActiveSidebarTab('Input');
+  };
+
+  const handleShowExportForm = () => {
+    setSidebarView('export-form');
+    setActiveSidebarTab('Input');
+  };
+
+  const handleClearWorkspace = () => {
+    const isConfirmed = window.confirm("Are you sure you want to clear the entire workspace? This action cannot be undone.");
+    if (isConfirmed) {
+      handleRemoveTiff();
+      draw?.deleteAll();
+      setKmlGeoJson(null);
+      setSelectedFeature(null);
+      setSidebarView(null);
+      setActiveSidebarTab('Input');
+      setExportOutput('');
+      setIsEditing(false);
+      setIsMoving(false);
+      toast.info("Workspace cleared.");
+    }
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.ctrlKey) {
+            switch (event.key.toLowerCase()) {
+                case 'k':
+                    event.preventDefault();
+                    kmlInputRef.current?.click();
+                    break;
+                case 'i':
+                    event.preventDefault();
+                    showUploader(); // Garante que a sidebar seja exibida
+                    tiffInputRef.current?.click();
+                    break;
+                case 'e':
+                    event.preventDefault();
+                    handleShowExportForm();
+                    break;
+                case 'c':
+                    event.preventDefault();
+                    handleClearWorkspace();
+                    break;
+            }
+        }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+        window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []); // O array vazio garante que o listener seja adicionado apenas uma vez
 
   const handleGenerateExport = (formState) => {
     if (!kmlGeoJson || !kmlGeoJson.features || kmlGeoJson.features.length === 0) {
@@ -170,7 +231,7 @@ function App() {
                 if (!fillColorClear) {
                     styleLine += ';1';
                 }
-
+                
                 styleLine += ';\n';
                 featureString += styleLine;
 
@@ -431,16 +492,6 @@ function App() {
 
   const handleOpacityChange = (opacity: number) => setTiffOpacity(opacity / 100);
   
-  const showUploader = () => {
-    setSidebarView('uploader');
-    setActiveSidebarTab('Input');
-  };
-
-  const handleShowExportForm = () => {
-    setSidebarView('export-form');
-    setActiveSidebarTab('Input');
-  };
-
   const handleZoomIn = () => mapInstance?.zoomIn();
   const handleZoomOut = () => mapInstance?.zoomOut();
   const handleResetView = () => mapInstance?.flyTo({ center: [-40.389, -3.665], zoom: 3 });
@@ -451,22 +502,6 @@ function App() {
       document.documentElement.requestFullscreen();
     } else {
       document.exitFullscreen();
-    }
-  };
-
-  const handleClearWorkspace = () => {
-    const isConfirmed = window.confirm("Are you sure you want to clear the entire workspace? This action cannot be undone.");
-    if (isConfirmed) {
-      handleRemoveTiff();
-      draw?.deleteAll();
-      setKmlGeoJson(null);
-      setSelectedFeature(null);
-      setSidebarView(null);
-      setActiveSidebarTab('Input');
-      setExportOutput('');
-      setIsEditing(false);
-      setIsMoving(false);
-      toast.info("Workspace cleared.");
     }
   };
 
@@ -491,7 +526,7 @@ function App() {
         theme="dark"
       />
       <Header 
-        onShowUploader={showUploader} 
+        onShowUploader={showUploader}
         onKmlFileSelect={handleKmlFileSelect}
         onProjectionChange={handleProjectionChange}
         activeProjection={mapProjection}
@@ -499,6 +534,7 @@ function App() {
         isFullScreen={isFullScreen}
         onClearWorkspace={handleClearWorkspace}
         onShowExportForm={handleShowExportForm}
+        kmlInputRef={kmlInputRef}
       />
       <main className="flex flex-1 overflow-hidden">
         <Sidebar 
@@ -515,8 +551,20 @@ function App() {
           onExport={handleGenerateExport}
           exportOutput={exportOutput}
           onExportOutputChange={handleExportOutputChange}
+          tiffInputRef={tiffInputRef}
         />
         <div className="flex-1 relative bg-neutral-200">
+          <EditButtons
+            onEnterEditMode={handleEnterEditMode}
+            onDeleteFeature={handleDeleteFeature}
+            onDrawPoint={handleDrawPoint}
+            onDrawLine={handleDrawLine}
+            onDrawPolygon={handleDrawPolygon}
+            onEnableMoveMode={handleEnableMoveMode}
+            isEditing={isEditing}
+            isMoving={isMoving}
+            hasSelection={!!selectedFeature}
+          />
           <Map 
             tiffBlob={tiffBlob} 
             tiffOpacity={tiffOpacity}

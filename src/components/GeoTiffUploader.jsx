@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FileUp, Sliders, Trash2 } from 'lucide-react';
 
-function GeoTiffUploader({ onFileSelect, onOpacityChange, tiffBlob, onRemoveTiff }) {
+function GeoTiffUploader({ onFileSelect, onOpacityChange, tiffBlob, onRemoveTiff, tiffInputRef }) {
   const [fileName, setFileName] = useState('No file selected.');
   const [opacity, setOpacity] = useState(100);
   const [tempOpacity, setTempOpacity] = useState(100);
@@ -41,6 +41,7 @@ function GeoTiffUploader({ onFileSelect, onOpacityChange, tiffBlob, onRemoveTiff
         </label>
         <input
           id="file-upload"
+          ref={tiffInputRef}
           type="file"
           accept=".tif,.tiff"
           onChange={handleFileChange}
@@ -73,7 +74,7 @@ function GeoTiffUploader({ onFileSelect, onOpacityChange, tiffBlob, onRemoveTiff
           <div className="border-t border-neutral-700 pt-6">
             <button
               onClick={onRemoveTiff}
-              className="w-full inline-flex items-center justify-center bg-neutral-800 text-white font-bold py-2 px-4 rounded-md cursor-pointer hover:bg-red-700 transition-colors"
+              className="w-full inline-flex items-center justify-center bg-red-600 text-white font-bold py-2 px-4 rounded-md cursor-pointer hover:bg-red-700 transition-colors"
             >
               <Trash2 size={16} className="mr-2" />
               Remove .tif image
