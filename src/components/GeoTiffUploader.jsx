@@ -1,15 +1,22 @@
-import React, { useState } from 'react';
-import { FileUp, Sliders } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { FileUp, Sliders, Trash2 } from 'lucide-react';
 
-function GeoTiffUploader({ onFileSelect, onOpacityChange }) {
+function GeoTiffUploader({ onFileSelect, onOpacityChange, tiffBlob, onRemoveTiff }) {
   const [fileName, setFileName] = useState('No file selected.');
   const [opacity, setOpacity] = useState(100);
   const [tempOpacity, setTempOpacity] = useState(100);
 
+  useEffect(() => {
+    if (tiffBlob) {
+      setFileName(tiffBlob.name);
+    } else {
+      setFileName('No file selected.');
+    }
+  }, [tiffBlob]);
+
   const handleFileChange = (event) => {
     const file = event.target.files && event.target.files.length > 0 ? event.target.files[0] : null;
     if (file) {
-      setFileName(file.name);
       onFileSelect(file);
       setOpacity(100);
       setTempOpacity(100);
@@ -42,24 +49,38 @@ function GeoTiffUploader({ onFileSelect, onOpacityChange }) {
         <p className="text-sm text-neutral-400 mt-2 truncate" title={fileName}>{fileName}</p>
       </div>
 
-      <div className="border-t border-neutral-700 pt-6">
-        <h4 className="font-semibold text-neutral-100 mb-3 flex items-center gap-2">
-          <Sliders size={18} />
-          Transparency
-        </h4>
-        <div className="flex items-center gap-4">
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={tempOpacity}
-            onChange={handleSliderChange}
-            onMouseUp={handleSliderRelease}
-            className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-neutral-700 accent-amber-500"
-          />
-          <span className="text-sm text-neutral-300 w-10 text-right">{opacity}%</span>
-        </div>
-      </div>
+      {tiffBlob && (
+        <>
+          <div className="border-t border-neutral-700 pt-6">
+            <h4 className="font-semibold text-neutral-100 mb-3 flex items-center gap-2">
+              <Sliders size={18} />
+              Transparency
+            </h4>
+            <div className="flex items-center gap-4">
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={tempOpacity}
+                onChange={handleSliderChange}
+                onMouseUp={handleSliderRelease}
+                className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-neutral-700 accent-amber-500"
+              />
+              <span className="text-sm text-neutral-300 w-10 text-right">{opacity}%</span>
+            </div>
+          </div>
+          
+          <div className="border-t border-neutral-700 pt-6">
+            <button
+              onClick={onRemoveTiff}
+              className="w-full inline-flex items-center justify-center bg-neutral-800 text-white font-bold py-2 px-4 rounded-md cursor-pointer hover:bg-red-700 transition-colors"
+            >
+              <Trash2 size={16} className="mr-2" />
+              Remove .tif image
+            </button>
+          </div>
+        </>
+      )}
 
       <div className="border-t border-neutral-700 pt-6">
         <h4 className="font-semibold text-neutral-100 mb-3 flex items-center gap-2">

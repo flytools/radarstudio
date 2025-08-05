@@ -9,6 +9,7 @@ type HeaderProps = {
   isFullScreen: boolean;
   onKmlFileSelect: (file: File) => void;
   onClearWorkspace: () => void;
+  onShowExportForm: () => void;
 };
 
 const DropdownItem = ({ children, onClick }: { children: React.ReactNode, onClick?: () => void }) => (
@@ -45,7 +46,7 @@ const Dropdown = ({ title, children }: { title: string, children: React.ReactNod
 };
 
 
-function Header({ onShowUploader, onProjectionChange, activeProjection, onToggleFullscreen, isFullScreen, onKmlFileSelect, onClearWorkspace }: HeaderProps) {
+function Header({ onShowUploader, onProjectionChange, activeProjection, onToggleFullscreen, isFullScreen, onKmlFileSelect, onClearWorkspace, onShowExportForm }: HeaderProps) {
   const kmlFileInputRef = useRef<HTMLInputElement>(null);
 
   const handleKmlFileButtonClick = () => {
@@ -63,8 +64,9 @@ function Header({ onShowUploader, onProjectionChange, activeProjection, onToggle
     <header className="flex h-14 items-center justify-between bg-neutral-900 text-white px-4 shadow-md shrink-0 z-10">
       <nav className="flex items-center gap-2">
         <Dropdown title="DATA">
-          <DropdownItem onClick={handleKmlFileButtonClick}>Open .kml file</DropdownItem>
+          <DropdownItem onClick={handleKmlFileButtonClick}>Open KML file</DropdownItem>
           <DropdownItem onClick={onShowUploader}>Open .tif image</DropdownItem>
+          <DropdownItem onClick={onShowExportForm}>Export</DropdownItem>
           <DropdownItem onClick={onClearWorkspace}>Clear workspace</DropdownItem>
         </Dropdown>
         <Dropdown title="EDIT">

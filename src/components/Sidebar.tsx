@@ -1,26 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import GeoTiffUploader from './GeoTiffUploader';
-import KmlForm from './KmlForm';
-import { UploadCloud, Settings, Terminal, Trash2 } from 'lucide-react';
+import ExportForm from './ExportForm';
+import { UploadCloud, Settings, Terminal, Trash2, Clipboard, Maximize, X } from 'lucide-react';
 import { toast } from 'react-toastify';
+import CodeMirror from '@uiw/react-codemirror';
+import { okaidia } from '@uiw/codemirror-theme-okaidia';
+import { EditorView } from "@codemirror/view";
 
 const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature, onSave: (feature: GeoJSON.Feature) => void, onDelete: () => void }) => {
-  const [name, setName] = useState(feature.properties?.name || '');
-  const [colorAttribute, setColorAttribute] = useState(feature.properties?.['color-attribute'] || '');
-  const [dashInterval, setDashInterval] = useState(feature.properties?.['dash-interval'] || 0);
-  const [prefix, setPrefix] = useState(feature.properties?.prefix || '');
-  const [useNameAsPrefix, setUseNameAsPrefix] = useState(feature.properties?.['use-name-as-prefix'] || false);
-  const [polygonType, setPolygonType] = useState(feature.properties?.['polygon-type'] || 'STATIC');
-  const [polygonTypeValue, setPolygonTypeValue] = useState(feature.properties?.['polygon-type-value'] || '');
-  const [fillColor, setFillColor] = useState(feature.properties?.['fill-color'] || '#000000');
-  const [strokeWidth, setStrokeWidth] = useState(feature.properties?.['stroke-width'] || 1);
-  const [strokeColor, setStrokeColor] = useState(feature.properties?.['stroke-color'] || '#000000');
-  const [fillColorClear, setFillColorClear] = useState(feature.properties?.['fill-color-clear'] || false);
+  const [name, setName] = React.useState(feature.properties?.name || '');
+  const [colorAttribute, setColorAttribute] = React.useState(feature.properties?.['color-attribute'] || '');
+  const [dashInterval, setDashInterval] = React.useState(feature.properties?.['dash-interval'] || 0);
+  const [prefix, setPrefix] = React.useState(feature.properties?.prefix || '');
+  const [useNameAsPrefix, setUseNameAsPrefix] = React.useState(feature.properties?.['use-name-as-prefix'] || false);
+  const [polygonType, setPolygonType] = React.useState(feature.properties?.['polygon-type'] || 'STATIC');
+  const [polygonTypeValue, setPolygonTypeValue] = React.useState(feature.properties?.['polygon-type-value'] || '');
+  const [fillColor, setFillColor] = React.useState(feature.properties?.['fill-color'] || '#000000');
+  const [strokeWidth, setStrokeWidth] = React.useState(feature.properties?.['stroke-width'] || 1);
+  const [strokeColor, setStrokeColor] = React.useState(feature.properties?.['stroke-color'] || '#000000');
+  const [fillColorClear, setFillColorClear] = React.useState(feature.properties?.['fill-color-clear'] || false);
 
   const isLine = feature.geometry.type === 'LineString';
   const isPolygon = feature.geometry.type === 'Polygon';
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (feature.properties) {
         setName(feature.properties.name || '');
         setColorAttribute(feature.properties['color-attribute'] || '');
@@ -156,33 +159,129 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
   );
 }
 
+const OutputDisplay = ({ output, onOutputChange }: { output: string, onOutputChange: (value: string) => void }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const handleCopy = () => {
+    if (output) {
+      navigator.clipboard.writeText(output);
+      toast.info("Copied to clipboard!");
+    }
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+            setIsExpanded(false);
+        }
+    };
+
+    if (isExpanded) {
+        window.addEventListener('keydown', handleKeyDown);
+    }
+
+    return () => {
+        window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isExpanded]);
+
+  const codeEditorComponent = (
+    <CodeMirror
+        value={output}
+        height="100%"
+        theme={okaidia}
+        extensions={[EditorView.theme({
+            '&': {
+                fontSize: '14px',
+            }
+        })]}
+        onChange={(value) => onOutputChange(value)}
+    />
+  );
+
+  return (
+    <div className="w-full h-full flex flex-col space-y-4">
+        <div className="flex justify-between items-center">
+            <h3 className="text-lg font-bold text-amber-500">Export Result</h3>
+            <div className="flex items-center gap-2">
+                <button
+                    onClick={() => setIsExpanded(true)}
+                    title="Expand Editor"
+                    className="flex items-center gap-2 px-3 py-1 text-sm rounded-md bg-neutral-700 hover:bg-neutral-600 text-neutral-300"
+                >
+                    <Maximize size={14} />
+                    Expand
+                </button>
+                <button
+                    onClick={handleCopy}
+                    title="Copy to Clipboard"
+                    className="flex items-center gap-2 px-3 py-1 text-sm rounded-md bg-neutral-700 hover:bg-neutral-600 text-neutral-300"
+                >
+                    <Clipboard size={14} />
+                    Copy
+                </button>
+            </div>
+        </div>
+        <div className="flex-1 rounded-md overflow-hidden border border-neutral-700 overflow-y-auto">
+            {codeEditorComponent}
+        </div>
+
+        {isExpanded && (
+            <div className="fixed inset-0 bg-neutral-900 z-50 flex flex-col p-4 animate-fade-in">
+                <div className="flex justify-between items-center mb-2 flex-shrink-0">
+                    <h3 className="text-lg font-bold text-amber-500">Expanded Editor</h3>
+                    <button
+                        onClick={() => setIsExpanded(false)}
+                        className="p-2 rounded-full text-white hover:bg-neutral-700"
+                        title="Close (Esc)"
+                    >
+                        <X size={24} />
+                    </button>
+                </div>
+                <div className="flex-1 rounded-md overflow-hidden border border-neutral-700 overflow-y-auto">
+                    {codeEditorComponent}
+                </div>
+            </div>
+        )}
+    </div>
+  );
+};
+
 
 type SidebarProps = {
   view: string | null;
   onFileSelect: (file: File) => void;
   onOpacityChange: (opacity: number) => void;
-  kmlContent: string | null;
   activeTab: string;
   setActiveTab: (tab: string) => void;
   selectedFeature: GeoJSON.Feature | null;
   onFeatureUpdate: (feature: GeoJSON.Feature) => void;
   onDeleteFeature: () => void;
+  tiffBlob: Blob | null;
+  onRemoveTiff: () => void;
+  onExport: (formState: any) => void;
+  exportOutput: string;
+  onExportOutputChange: (value: string) => void;
 };
 
-const Sidebar = ({ view, onFileSelect, onOpacityChange, kmlContent, activeTab, setActiveTab, selectedFeature, onFeatureUpdate, onDeleteFeature }: SidebarProps) => {
+const Sidebar = ({ view, onFileSelect, onOpacityChange, activeTab, setActiveTab, selectedFeature, onFeatureUpdate, onDeleteFeature, tiffBlob, onRemoveTiff, onExport, exportOutput, onExportOutputChange }: SidebarProps) => {
 
   const renderTabContent = () => {
     switch (activeTab) {
       case 'Input':
-        if (view === 'uploader') return <GeoTiffUploader onFileSelect={onFileSelect} onOpacityChange={onOpacityChange} />;
-        if (kmlContent) return <KmlForm kmlContent={kmlContent} />;
+        if (view === 'uploader') {
+          return <GeoTiffUploader onFileSelect={onFileSelect} onOpacityChange={onOpacityChange} tiffBlob={tiffBlob} onRemoveTiff={onRemoveTiff} />;
+        }
+        if (view === 'export-form') {
+          return <ExportForm onExport={onExport} />;
+        }
         return (
           <div className="text-center text-neutral-400 p-8">
             <p>Use the menu <span className="font-semibold text-neutral-200">DATA &gt; Open .tif image</span> or <span className="font-semibold text-neutral-200">DATA &gt; Open KML file</span> to get started.</p>
           </div>
         );
       case 'Output':
-        return <div className="text-neutral-400 p-4">Output tab content here...</div>;
+        return <OutputDisplay output={exportOutput} onOutputChange={onExportOutputChange} />;
       case 'Options':
         if (selectedFeature) {
           return <FeatureEditor feature={selectedFeature} onSave={onFeatureUpdate} onDelete={onDeleteFeature} />;
