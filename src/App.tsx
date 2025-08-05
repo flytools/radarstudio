@@ -45,7 +45,7 @@ function App() {
     reader.onload = (event) => {
       if (event.target?.result) {
         const kmlString = event.target.result as string;
-        setKmlContent(kmlString);
+        //setKmlContent(kmlString);
 
         const parser = new DOMParser();
         const xmlDoc = parser.parseFromString(kmlString, "text/xml");
@@ -92,7 +92,7 @@ function App() {
         });
 
         setKmlGeoJson(geojsonData);
-        setSidebarView('kml-form');
+        // setSidebarView('kml-form'); // Linha removida para não abrir o formulário automaticamente
         setActiveSidebarTab('Input');
         setSelectedFeature(null);
       }
@@ -202,6 +202,32 @@ function App() {
     }
   };
 
+  const handleClearWorkspace = () => {
+    const isConfirmed = window.confirm("Are you sure you want to clear the entire workspace? This action cannot be undone.");
+    if (isConfirmed) {
+      // Limpa a imagem TIF
+      setTiffBlob(null);
+      if (mapInstance?.getLayer('geotiff-layer')) {
+        mapInstance.removeLayer('geotiff-layer');
+      }
+      if (mapInstance?.getSource('geotiff-source')) {
+        mapInstance.removeSource('geotiff-source');
+      }
+
+      draw?.deleteAll();
+      setKmlGeoJson(null);
+      setKmlContent(null);
+
+      setSelectedFeature(null);
+      setSidebarView(null);
+      setActiveSidebarTab('Input');
+      setIsEditing(false);
+      setIsMoving(false);
+      
+      toast.info("Workspace cleared.");
+    }
+  };
+
   useEffect(() => {
     const handleFullscreenChange = () => setIsFullScreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
@@ -229,6 +255,7 @@ function App() {
         activeProjection={mapProjection}
         onToggleFullscreen={handleToggleFullscreen}
         isFullScreen={isFullScreen}
+        onClearWorkspace={handleClearWorkspace}
       />
       <main className="flex flex-1 overflow-hidden">
         <Sidebar 
@@ -273,6 +300,7 @@ function App() {
             setDraw={setDraw}
             setKmlGeoJson={setKmlGeoJson}
             onExitEditAndMoveModes={handleExitEditAndMoveModes}
+            isMoving={isMoving}
           /> 
         </div>
         <Toolbar 

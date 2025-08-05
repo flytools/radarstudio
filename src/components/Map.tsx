@@ -226,6 +226,13 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
     };
 
     if (isMeasuring) {
+        if (map.current.getLayer('circle-fill-layer')) {
+            map.current.moveLayer('circle-fill-layer');
+        }
+        if (map.current.getLayer('measure-line-layer')) {
+            map.current.moveLayer('measure-line-layer');
+        }
+
         cleanupMeasurement();
         map.current.getCanvas().style.cursor = 'crosshair';
         map.current.on('click', handleMapClick);
@@ -305,6 +312,15 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
           ]
         });
 
+        const layers = map.current!.getStyle().layers;
+        let firstSymbolId;
+        for (const layer of layers) {
+          if (layer.type === 'symbol') {
+            firstSymbolId = layer.id;
+            break;
+          }
+        }
+
         map.current!.addLayer({
           id: 'geotiff-layer',
           type: 'raster',
@@ -312,7 +328,14 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
           paint: {
             'raster-opacity': tiffOpacity
           }
-        });
+        }, firstSymbolId);
+
+        if (map.current!.getLayer('circle-fill-layer')) {
+          map.current!.moveLayer('circle-fill-layer');
+        }
+        if (map.current!.getLayer('measure-line-layer')) {
+          map.current!.moveLayer('measure-line-layer');
+        }
 
         map.current!.fitBounds([
           [bbox[0], bbox[1]],
