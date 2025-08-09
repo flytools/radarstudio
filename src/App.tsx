@@ -215,7 +215,7 @@ function App() {
                     event.preventDefault();
                     kmlInputRef.current?.click();
                     break;
-                case 'i':
+                case 'b': // Alterado de 'i' para 'b'
                     event.preventDefault();
                     showUploader();
                     tiffInputRef.current?.click();

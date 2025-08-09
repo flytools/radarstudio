@@ -66,7 +66,7 @@ function Header({ onShowUploader, onProjectionChange, activeProjection, onToggle
       <nav className="flex items-center gap-2">
         <Dropdown title="DATA">
           <DropdownItem onClick={handleKmlFileButtonClick} shortcut="Ctrl+K">Open KML file</DropdownItem>
-          <DropdownItem onClick={onShowUploader} shortcut="Ctrl+I">Open .tif image</DropdownItem>
+          <DropdownItem onClick={onShowUploader} shortcut="Ctrl+B">Open .tif image</DropdownItem>
           <DropdownItem onClick={onShowExportForm} shortcut="Ctrl+E">Export</DropdownItem>
           <DropdownItem onClick={onClearWorkspace} shortcut="Ctrl+C">Clear workspace</DropdownItem>
         </Dropdown>
