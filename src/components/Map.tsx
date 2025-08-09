@@ -25,6 +25,92 @@ const emptyGeoJSON: GeoJSON.FeatureCollection<GeoJSON.Geometry> = {
   features: [],
 };
 
+const svgIcons = {
+    vor: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width='32' height='32' fill='white' color='white'><circle cx="16" cy="14" r="2" fill="currentColor"/><path fill="currentColor" d="m29.868 10.504l-4-7a1 1 0 0 0-1.383-.361L19.723 6h-7.446L7.515 3.143a1 1 0 0 0-1.383.36l-4 7a1 1 0 0 0 .353 1.354l4.776 2.866L11 21.266V27a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-5.734l3.739-6.543l4.776-2.866a1 1 0 0 0 .353-1.353M18.848 21h-5.696l-4.576-8.008L11.429 8h9.142l2.853 4.992Z"/></svg>`,
+    ndb: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width='32' height='32' color='white'><path fill="currentColor" d="M16 24a8 8 0 1 1 8-8a8.01 8.01 0 0 1-8 8m0-14a6 6 0 1 0 6 6a6.007 6.007 0 0 0-6-6"/><circle cx="16" cy="16" r="2" fill="currentColor"/><circle cx="16" cy="4" r="2" fill="currentColor"/><circle cx="16" cy="28" r="2" fill="currentColor"/><circle cx="28" cy="16" r="2" fill="currentColor"/><circle cx="4" cy="16" r="2" fill="currentColor"/><circle cx="7.515" cy="7.515" r="2" fill="currentColor"/><circle cx="24.485" cy="24.485" r="2" fill="currentColor"/><circle cx="24.485" cy="7.515" r="2" fill="currentColor"/><circle cx="7.515" cy="24.485" r="2" fill="currentColor"/></svg>`,
+    apt: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width='32' height='32' color='white'><path fill="currentColor" d="M30 14h-2.18A12.01 12.01 0 0 0 18 4.18V2h-4v2.18A12.01 12.01 0 0 0 4.18 14H2v4h2.18A12.01 12.01 0 0 0 14 27.82V30h4v-2.18A12.01 12.01 0 0 0 27.82 18H30ZM16 26a10 10 0 1 1 10-10a10.01 10.01 0 0 1-10 10"/></svg>`,
+    fix: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" width='32' height='32' color='white'><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M.827 6.533L5.011 5.01L6.533.827a.497.497 0 0 1 .934 0L8.99 5.011l4.184 1.522a.497.497 0 0 1 0 .934L8.989 8.99l-1.522 4.184a.497.497 0 0 1-.934 0L5.01 8.989L.827 7.467a.497.497 0 0 1 0-.934"/></svg>`,
+    elev: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width='32' height='32' color='white'><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m8 3l4 8l5-5l5 15H2z"/></svg>`,
+    vfi: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" width='32' height='32' color='white'><path fill="currentColor" fill-rule="evenodd" d="M7.935.655c-.318-.873-1.552-.873-1.87 0L4.622 4.622L.655 6.065c-.873.318-.873 1.552 0 1.87l3.967 1.443l1.443 3.967c.318.873 1.552.873 1.87 0l1.443-3.967l3.967-1.443c.873-.318.873-1.552 0-1.87L9.378 4.622z" clip-rule="evenodd"/></svg>`,
+    txi: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" width='32' height='32' color='white'><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M7 4.5H2.5l-2-2l2-2H7m0 7h4.5l2-2l-2-2H7m0 7H2.5l-2-2l2-2H7m0-6v13"/></svg>`,
+    gts: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width='32' height='32' color='white'><path fill="currentColor" d="M232 208h-18.31L153.42 34.75A16 16 0 0 0 138.31 24h-20.62a16 16 0 0 0-15.11 10.74L42.31 208H24a8 8 0 0 0 0 16h208a8 8 0 0 0 0-16M95.43 104h65.14l16.7 48H78.73Z"/></svg>`,
+};
+const customIconTypes = Object.keys(svgIcons);
+
+const getCustomDrawStyles = () => {
+    const styles = MapboxDraw.lib.theme;
+
+    const lineStyle = {
+        "line-color": [
+            "case",
+            ["==", ["get", "user_type"], "rwy"], "purple",
+            ["==", ["get", "user_type"], "vrt"], "#79716B",
+            ["==", ["get", "user_type"], "awh"], "darkgray",
+            ["==", ["get", "user_type"], "awl"], "lightgray",
+            ["==", ["get", "user_type"], "mva"], "#FB64B6",
+            ["==", ["get", "user_type"], "airspace"], "#62748E",
+            ["==", ["get", "user_type"], "tfl"], "#3bb2d0",
+            ["==", ["get", "user_type"], "geo"], "#3bb2d0",
+            ["==", ["get", "user_type"], "sid"], "#9AE600",
+            ["==", ["get", "user_type"], "str"], "#00D3F2",
+            "#fbbd23"
+        ],
+        "line-width": [
+            "case",
+            ["==", ["get", "user_type"], "sid"], 5,
+            ["==", ["get", "user_type"], "str"], 5,
+            2
+        ],
+        "line-opacity": [
+            "case",
+            ["==", ["get", "user_type"], "sid"], 0.5,
+            ["==", ["get", "user_type"], "str"], 0.5,
+            1
+        ],
+    };
+
+    styles.forEach(style => {
+        if (style.id === 'gl-draw-point-inactive' || style.id === 'gl-draw-point-stroke-inactive') {
+            style.paint['circle-opacity'] = ["case", ["in", "user_type", ...customIconTypes], 0, 1];
+        }
+        if (style.id.includes('gl-draw-line')) { // Aplica a todas as camadas de linha
+            style.paint['line-color'] = lineStyle["line-color"];
+            style.paint['line-width'] = lineStyle["line-width"];
+            style.paint['line-opacity'] = lineStyle["line-opacity"];
+        }
+    });
+
+    styles.push({
+        "id": "gl-draw-point-custom-icon",
+        "type": "symbol",
+        "filter": ["all", ["==", "$type", "Point"], ["in", "user_type", ...customIconTypes]],
+        "layout": {
+            "icon-image": ["match", ["get", "user_type"], ...customIconTypes.flatMap(type => [type, `icon-${type}`]), ""],
+            "icon-size": 0.75,
+            "icon-allow-overlap": true
+        }
+    });
+
+    return styles;
+};
+
+const loadImages = (map: mapboxgl.Map) => {
+    const promises = Object.entries(svgIcons).map(([name, svgString]) => {
+        return new Promise<void>((resolve, reject) => {
+            const img = new Image(32, 32);
+            img.onload = () => {
+                if (!map.hasImage(`icon-${name}`)) {
+                    map.addImage(`icon-${name}`, img);
+                }
+                resolve();
+            };
+            img.onerror = reject;
+            img.src = "data:image/svg+xml;base64," + btoa(svgString);
+        });
+    });
+    return Promise.all(promises);
+};
+
 function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, setIsLoading, mapProjection, kmlGeoJson, setDraw }: MapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
@@ -46,55 +132,60 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
       projection: 'globe'
     });
     
-    const draw = new MapboxDraw({
-      displayControlsDefault: false,
-      controls: {},
-      userProperties: true,
-    });
-    drawInstance.current = draw;
-    setDraw(draw);
-    map.current.addControl(draw);
-    
-    map.current.on('load', () => {
-      if (map.current) {
-        onMapLoad?.(map.current);
+    map.current.on('load', async () => {
+      if (!map.current) return;
+      
+      onMapLoad?.(map.current);
 
-        map.current.addSource('measure-line-source', { type: 'geojson', data: emptyGeoJSON });
-        map.current.addLayer({ id: 'measure-line-layer', type: 'line', source: 'measure-line-source', paint: { 'line-color': '#fbbd23', 'line-width': 3, 'line-dasharray': [2, 2] }});
-        map.current.addSource('circle-fill-source', { type: 'geojson', data: emptyGeoJSON });
-        map.current.addLayer({ id: 'circle-fill-layer', type: 'fill', source: 'circle-fill-source', paint: { 'fill-color': '#fbbd23', 'fill-opacity': 0.1, 'fill-outline-color': '#fbbd23' }});
-        
-        map.current.setFog({
-          color: 'rgb(186, 210, 235)',
-          'high-color': 'rgb(36, 92, 223)',
-          'horizon-blend': 0.02,
-          'space-color': 'rgb(11, 11, 25)',
-          'star-intensity': 0.6
+      try {
+        await loadImages(map.current);
+
+        const draw = new MapboxDraw({
+          displayControlsDefault: false,
+          controls: {},
+          userProperties: true,
+          styles: getCustomDrawStyles(),
         });
+        drawInstance.current = draw;
+        setDraw(draw);
+        map.current.addControl(draw);
 
-        // INÍCIO DA REMOÇÃO: Os manipuladores de evento de desenho abaixo foram removidos
-        // porque agora são gerenciados pelo App.tsx para evitar conflitos.
-        /*
-        const updateFeatures = () => {
-            const data = draw.getAll();
-            setKmlGeoJson(data as GeoJSON.FeatureCollection);
-            onExitEditAndMoveModes();
-        };
-
-        map.current.on('draw.create', updateFeatures);
-        map.current.on('draw.delete', updateFeatures);
-        map.current.on('draw.update', updateFeatures);
-        map.current.on('draw.selectionchange', (e) => {
-            if (e.features.length > 0) {
-                const selectedFeature = e.features[0];
-                onFeatureSelect(selectedFeature as GeoJSON.Feature);
-            } else {
-                onFeatureSelect(null);
-            }
-        });
-        */
-        // FIM DA REMOÇÃO
+      } catch (error) {
+        console.error("Falha ao carregar os ícones SVG customizados:", error);
       }
+      
+      map.current.addSource('measure-line-source', { type: 'geojson', data: emptyGeoJSON });
+      map.current.addLayer({ id: 'measure-line-layer', type: 'line', source: 'measure-line-source', paint: { 'line-color': '#fbbd23', 'line-width': 3, 'line-dasharray': [2, 2] }});
+      map.current.addSource('circle-fill-source', { type: 'geojson', data: emptyGeoJSON });
+      map.current.addLayer({ id: 'circle-fill-layer', type: 'fill', source: 'circle-fill-source', paint: { 'fill-color': '#fbbd23', 'fill-opacity': 0.1, 'fill-outline-color': '#fbbd23' }});
+      
+      map.current.addSource('feature-labels-source', { type: 'geojson', data: emptyGeoJSON });
+      map.current.addLayer({
+          id: 'feature-labels-layer',
+          type: 'symbol',
+          source: 'feature-labels-source',
+          layout: {
+              'text-field': ['get', 'name'],
+              'text-font': ['Open Sans Regular'],
+              'text-size': 12,
+              'text-anchor': 'top',
+              'text-offset': [0, 1.5],
+              'text-allow-overlap': false
+          },
+          paint: {
+              'text-color': '#ffffff',
+              'text-halo-color': '#000000',
+              'text-halo-width': 1.5
+          }
+      });
+      
+      map.current.setFog({
+        color: 'rgb(186, 210, 235)',
+        'high-color': 'rgb(36, 92, 223)',
+        'horizon-blend': 0.02,
+        'space-color': 'rgb(11, 11, 25)',
+        'star-intensity': 0.6
+      });
     });
 
   }, [onMapLoad, setDraw]);
@@ -102,11 +193,11 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
   useEffect(() => { if (map.current) map.current.setProjection(mapProjection); }, [mapProjection]);
 
   useEffect(() => {
-    if (drawInstance.current && kmlGeoJson) {
-      const drawData = drawInstance.current.getAll();
-      if (JSON.stringify(drawData) !== JSON.stringify(kmlGeoJson)) {
-        drawInstance.current.set(kmlGeoJson);
-      }
+    if (map.current && map.current.isStyleLoaded()) {
+        const source = map.current.getSource('feature-labels-source') as mapboxgl.GeoJSONSource;
+        if (source) {
+            source.setData(kmlGeoJson || emptyGeoJSON);
+        }
     }
   }, [kmlGeoJson]);
 
@@ -190,7 +281,7 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
             if (angle > 90 || angle < -90) angle += 180;
             const segmentPopup = new Popup({ closeButton: false, closeOnClick: false, anchor: 'center', className: 'segment-popup-container' })
             .setLngLat(segmentMidpoint.geometry.coordinates as LngLatLike)
-            .setHTML(`<div class="segment-label" style="transform: rotate(${angle}deg);">${segmentDistanceNM.toFixed(1)} nm<br>True: ${trueBearing.toFixed(1)}°<br>Mag: ${magneticBearing.toFixed(1)}°</div>`)
+            .setHTML(`<div class="segment-label" style="transform: rotate(${angle}deg);">${segmentDistanceNM.toFixed(1)} nm<br>Mag: ${magneticBearing.toFixed(1)}°</div>`)
             .addTo(map.current!);
             segmentPopups.current.push(segmentPopup);
         }
@@ -209,7 +300,7 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
             if (tempPopup.current) { tempPopup.current.remove(); tempPopup.current = null; }
             new Popup({ closeButton: false, anchor: 'bottom', className: 'final-distance-popup' })
               .setLngLat(finalCoords)
-              .setHTML(`<strong>Total Distance:</strong><br>${totalDistance.toFixed(1)} nm<br><strong>True:</strong> ${finalTrueBearing.toFixed(1)}°<br><strong>Mag:</strong> ${finalMagneticBearing.toFixed(1)}°`)
+              .setHTML(`<strong>Total Distance:</strong><br>${totalDistance.toFixed(1)} nm`)
               .addTo(map.current!);
         }
         setIsMeasuring(false);
@@ -243,7 +334,7 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
             map.current.off('dblclick', handleMapDblClick);
         }
     };
-}, [isMeasuring, setIsMeasuring]);
+  }, [isMeasuring, setIsMeasuring]);
 
   useEffect(() => {
     if (!map.current || !tiffBlob) return;

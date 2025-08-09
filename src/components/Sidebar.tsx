@@ -8,12 +8,17 @@ import { okaidia } from '@uiw/codemirror-theme-okaidia';
 import { EditorView } from "@codemirror/view";
 
 const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature, onSave: (feature: GeoJSON.Feature) => void, onDelete: () => void }) => {
+  // Estados de propriedades gerais
   const [name, setName] = React.useState(feature.properties?.name || '');
   const [type, setType] = React.useState(feature.properties?.type || 'general');
+  
+  // Estados de propriedades 'geo'
   const [colorAttribute, setColorAttribute] = React.useState(feature.properties?.['color-attribute'] || '');
   const [dashInterval, setDashInterval] = React.useState(feature.properties?.['dash-interval'] || 0);
   const [prefix, setPrefix] = React.useState(feature.properties?.prefix || '');
   const [useNameAsPrefix, setUseNameAsPrefix] = React.useState(feature.properties?.['use-name-as-prefix'] || false);
+  
+  // Estados de propriedades 'tfl'
   const [polygonType, setPolygonType] = React.useState(feature.properties?.['polygon-type'] || 'STATIC');
   const [polygonTypeValue, setPolygonTypeValue] = React.useState(feature.properties?.['polygon-type-value'] || '');
   const [fillColor, setFillColor] = React.useState(feature.properties?.['fill-color'] || '#000000');
@@ -21,7 +26,58 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
   const [strokeColor, setStrokeColor] = React.useState(feature.properties?.['stroke-color'] || '#000000');
   const [fillColorClear, setFillColorClear] = React.useState(feature.properties?.['fill-color-clear'] || false);
 
-  // Variáveis para controlar a exibição dos campos
+  // Estados de propriedades 'apt'
+  const [aptElevation, setAptElevation] = useState(feature.properties?.elevation || 0);
+  const [transitionAltitude, setTransitionAltitude] = useState(feature.properties?.['transition-altitude'] || 0);
+  const [airfieldName, setAirfieldName] = useState(feature.properties?.['airfield-name'] || '');
+  const [hideTag, setHideTag] = useState(feature.properties?.['hide-tag'] || false);
+  const [installationType, setInstallationType] = useState(feature.properties?.['installation-type'] || '0');
+
+  // Estados de propriedades 'elev'
+  const [elevDescription, setElevDescription] = useState(feature.properties?.description || '');
+  const [elevElevation, setElevElevation] = useState(feature.properties?.elevation || 0);
+  const [elevText, setElevText] = useState(feature.properties?.text || '');
+
+  // Estados de propriedades 'fix'
+  const [fixType, setFixType] = useState(feature.properties?.['fix-type'] || '0');
+  const [fixIsBoundary, setFixIsBoundary] = useState(feature.properties?.['fix-is-boundary'] || '0');
+
+  // Estados de propriedades 'ndb'
+  const [ndbFrequency, setNdbFrequency] = useState(feature.properties?.frequency || '000.0');
+  const [ndbVisibility, setNdbVisibility] = useState(feature.properties?.visibility || '0');
+
+  // Estados de propriedades 'vor'
+  const [vorFrequency, setVorFrequency] = useState(feature.properties?.frequency || '000.00');
+  const [vorVisibility, setVorVisibility] = useState(feature.properties?.visibility || '0');
+  const [vorType, setVorType] = useState(feature.properties?.['vor-type'] || '0');
+  const [tacanChannel, setTacanChannel] = useState(feature.properties?.['tacan-channel'] || '');
+  
+  // Estados de propriedades 'gts'
+  const [gtsAirportIcao, setGtsAirportIcao] = useState(feature.properties?.['airport-icao'] || '');
+  const [gateType, setGateType] = useState(feature.properties?.['gate-type'] || 'L');
+
+  // Estados de propriedades 'txi'
+  const [txiAirportIcao, setTxiAirportIcao] = useState(feature.properties?.['airport-icao'] || '');
+
+  // Estados de propriedades 'vfi'
+  const [vfiAltitude, setVfiAltitude] = useState(feature.properties?.altitude || 0);
+  const [vfiFixType, setVfiFixType] = useState(feature.properties?.['fix-type'] || '0');
+
+  // Estados para 'rwy'
+  const [primaryRunwayNumber, setPrimaryRunwayNumber] = useState(feature.properties?.['primary-runway-number'] || '');
+  const [oppositeRunwayNumber, setOppositeRunwayNumber] = useState(feature.properties?.['opposite-runway-number'] || '');
+  const [primaryRunwayElevation, setPrimaryRunwayElevation] = useState(feature.properties?.['primary-runway-elevation'] || 0);
+  const [oppositeRunwayElevation, setOppositeRunwayElevation] = useState(feature.properties?.['opposite-runway-elevation'] || 0);
+  const [primaryRunwayCourse, setPrimaryRunwayCourse] = useState(feature.properties?.['primary-runway-course'] || 0);
+  const [oppositeRunwayCourse, setOppositeRunwayCourse] = useState(feature.properties?.['opposite-runway-course'] || 0);
+
+  // Estados para 'airspace'
+  const [airspaceFontSize, setAirspaceFontSize] = useState(feature.properties?.['font-size'] || 15);
+
+  // Estados para 'mva'
+  const [mvaDescription, setMvaDescription] = useState(feature.properties?.description || '');
+  const [mvaFontSize, setMvaFontSize] = useState(feature.properties?.['font-size'] || 15);
+
   const isPoint = feature.geometry.type === 'Point';
   const isLine = feature.geometry.type === 'LineString';
   const isPolygon = feature.geometry.type === 'Polygon';
@@ -40,29 +96,77 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
         setStrokeWidth(feature.properties['stroke-width'] || 1);
         setStrokeColor(feature.properties['stroke-color'] || '#000000');
         setFillColorClear(feature.properties['fill-color-clear'] || false);
+        setAptElevation(feature.properties.elevation || 0);
+        setTransitionAltitude(feature.properties['transition-altitude'] || 0);
+        setAirfieldName(feature.properties['airfield-name'] || '');
+        setHideTag(feature.properties['hide-tag'] || false);
+        setInstallationType(feature.properties['installation-type'] || '0');
+        setElevDescription(feature.properties.description || '');
+        setElevElevation(feature.properties.elevation || 0);
+        setElevText(feature.properties.text || '');
+        setFixType(feature.properties['fix-type'] || '0');
+        setFixIsBoundary(feature.properties['fix-is-boundary'] || '0');
+        setNdbFrequency(feature.properties.frequency || '000.0');
+        setNdbVisibility(feature.properties.visibility || '0');
+        setVorFrequency(feature.properties.frequency || '000.00');
+        setVorVisibility(feature.properties.visibility || '0');
+        setVorType(feature.properties['vor-type'] || '0');
+        setTacanChannel(feature.properties['tacan-channel'] || '');
+        setGtsAirportIcao(feature.properties['airport-icao'] || '');
+        setGateType(feature.properties['gate-type'] || 'L');
+        setTxiAirportIcao(feature.properties['airport-icao'] || '');
+        setVfiAltitude(feature.properties.altitude || 0);
+        setVfiFixType(feature.properties['fix-type'] || '0');
+        setPrimaryRunwayNumber(feature.properties['primary-runway-number'] || '');
+        setOppositeRunwayNumber(feature.properties['opposite-runway-number'] || '');
+        setPrimaryRunwayElevation(feature.properties['primary-runway-elevation'] || 0);
+        setOppositeRunwayElevation(feature.properties['opposite-runway-elevation'] || 0);
+        setPrimaryRunwayCourse(feature.properties['primary-runway-course'] || 0);
+        setOppositeRunwayCourse(feature.properties['opposite-runway-course'] || 0);
+        setAirspaceFontSize(feature.properties['font-size'] || 15);
+        setMvaDescription(feature.properties.description || '');
+        setMvaFontSize(feature.properties['font-size'] || 15);
     }
   }, [feature]);
 
   const handleSave = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation(); 
-    const updatedFeature = {
-      ...feature,
-      properties: { 
-        ...feature.properties, 
+    
+    let newProperties: GeoJSON.GeoJsonProperties = {
+        ...feature.properties,
         name,
         type,
-        'color-attribute': colorAttribute,
-        'dash-interval': dashInterval,
-        prefix,
-        'use-name-as-prefix': useNameAsPrefix,
-        'polygon-type': polygonType,
-        'polygon-type-value': polygonTypeValue,
-        'fill-color': fillColor,
-        'stroke-width': strokeWidth,
-        'stroke-color': strokeColor,
-        'fill-color-clear': fillColorClear
-      }
     };
+
+    if (type === 'geo') {
+        Object.assign(newProperties, { 'color-attribute': colorAttribute, 'dash-interval': dashInterval, prefix, 'use-name-as-prefix': useNameAsPrefix });
+    } else if (type === 'tfl') {
+        Object.assign(newProperties, { 'polygon-type': polygonType, 'polygon-type-value': polygonTypeValue, 'fill-color': fillColor, 'stroke-width': strokeWidth, 'stroke-color': strokeColor, 'fill-color-clear': fillColorClear });
+    } else if (type === 'apt') {
+        Object.assign(newProperties, { elevation: aptElevation, 'transition-altitude': transitionAltitude, 'airfield-name': airfieldName, 'hide-tag': hideTag, 'installation-type': installationType });
+    } else if (type === 'elev') {
+        Object.assign(newProperties, { description: elevDescription, elevation: elevElevation, text: elevText });
+    } else if (type === 'fix') {
+        Object.assign(newProperties, { 'fix-type': fixType, 'fix-is-boundary': fixIsBoundary });
+    } else if (type === 'ndb') {
+        Object.assign(newProperties, { frequency: ndbFrequency, visibility: ndbVisibility });
+    } else if (type === 'vor') {
+        Object.assign(newProperties, { frequency: vorFrequency, visibility: vorVisibility, 'vor-type': vorType, 'tacan-channel': tacanChannel });
+    } else if (type === 'gts') {
+        Object.assign(newProperties, { 'airport-icao': gtsAirportIcao, 'gate-type': gateType });
+    } else if (type === 'txi') {
+        Object.assign(newProperties, { 'airport-icao': txiAirportIcao });
+    } else if (type === 'vfi') {
+        Object.assign(newProperties, { altitude: vfiAltitude, 'fix-type': vfiFixType });
+    } else if (type === 'rwy') {
+        Object.assign(newProperties, { 'primary-runway-number': primaryRunwayNumber, 'opposite-runway-number': oppositeRunwayNumber, 'primary-runway-elevation': primaryRunwayElevation, 'opposite-runway-elevation': oppositeRunwayElevation, 'primary-runway-course': primaryRunwayCourse, 'opposite-runway-course': oppositeRunwayCourse });
+    } else if (type === 'airspace') {
+        Object.assign(newProperties, { 'font-size': airspaceFontSize });
+    } else if (type === 'mva') {
+        Object.assign(newProperties, { description: mvaDescription, 'font-size': mvaFontSize });
+    }
+
+    const updatedFeature = { ...feature, properties: newProperties };
     onSave(updatedFeature);
     toast.success("Properties saved successfully!");
   };
@@ -85,49 +189,49 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
             className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"
         >
             <optgroup label="General">
-                <option value="general">General data</option>
+              <option value="general">General data</option>
             </optgroup>
             
             {isPoint && (
               <optgroup label="Point">
-                  <option value="apt">Airports (.apt)</option>
-                  <option value="elev">Elevation Data (.elev)</option>
-                  <option value="fix">Navigation Fixes (.fix)</option>
-                  <option value="ndb">NDB Navaids (.ndb)</option>
-                  <option value="gts">Gates & Parking (.gts)</option>
-                  <option value="txi">Taxiway Labels (.txi)</option>
-                  <option value="vor">VOR Navaids (.vor)</option>
-                  <option value="vfi">VFR Fixes (.vfi)</option>
+                <option value="apt">Airports (.apt)</option>
+                <option value="elev">Elevation Data (.elev)</option>
+                <option value="fix">Navigation Fixes (.fix)</option>
+                <option value="vor">VOR Navaids (.vor)</option>
+                <option value="ndb">NDB Navaids (.ndb)</option>
+                <option value="gts">Gates & Parking (.gts)</option>
+                <option value="txi">Taxiway Labels (.txi)</option>
+                <option value="vfi">VFR Fixes (.vfi)</option>
               </optgroup>
             )}
 
             {isLine && (
               <optgroup label="Line">
-                  <option value="rwy">Runways (.rwy)</option>
-                  <option value="vrt">VFR Routes (.vrt)</option>
-                  <option value="geo">Geographic Lines (.geo)</option>
+                <option value="rwy">Runways (.rwy)</option>
+                <option value="vrt">VFR Routes (.vrt)</option>
+                <option value="geo">Geographic Lines (.geo)</option>
               </optgroup>
             )}
 
             {isPolygon && (
               <optgroup label="Polygon">
-                  <option value="airspace">Airspace (.airspace or .artcc)</option>
-                  <option value="tfl">Static Polygons (.tfl)</option>
+                <option value="tfl">Static Polygons (.tfl)</option>
               </optgroup>
             )}
 
             {(isPoint || isLine) && (
               <optgroup label="Point and Line">
-                  <option value="awh">High Altitude Airways (.awh)</option>
-                  <option value="awl">Low Altitude Airways (.awl)</option>
-                  <option value="mva">Minimum Vectoring Altitude (.mva)</option>
+                <option value="awh">High Altitude Airways (.awh)</option>
+                <option value="awl">Low Altitude Airways (.awl)</option>
+                <option value="mva">Minimum Vectoring Altitude (.mva)</option>
+                <option value="airspace">Airspace (.airspace or .artcc)</option>
               </optgroup>
             )}
 
             {(isPoint || isLine) && (
               <optgroup label="Multipoint">
-                  <option value="sid">Standard Departures (SID) (.sid)</option>
-                  <option value="str">Standard Arrivals (STAR) (.str)</option>
+                <option value="sid">Standard Departures (SID) (.sid)</option>
+                <option value="str">Standard Arrivals (STAR) (.str)</option>
               </optgroup>
             )}
         </select>
@@ -138,7 +242,219 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
         <input id="feature-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
       </div>
 
-      {isLine && (
+      {isPoint && type === 'apt' && (
+        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label htmlFor="apt-elevation" className="block font-semibold text-neutral-100 mb-2">Elevation</label>
+                <input id="apt-elevation" type="number" value={aptElevation} onChange={(e) => setAptElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label htmlFor="transition-altitude" className="block font-semibold text-neutral-100 mb-2">Transiction altitude</label>
+                <input id="transition-altitude" type="number" value={transitionAltitude} onChange={(e) => setTransitionAltitude(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label htmlFor="airfield-name" className="block font-semibold text-neutral-100 mb-2">Airfield name</label>
+                <input id="airfield-name" type="text" value={airfieldName} onChange={(e) => setAirfieldName(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div className="flex items-center gap-2">
+                <input id="hide-tag" type="checkbox" checked={hideTag} onChange={(e) => setHideTag(e.target.checked)} className="form-checkbox h-5 w-5 rounded bg-neutral-800 text-amber-500 border-neutral-600 focus:ring-amber-500"/>
+                <label htmlFor="hide-tag" className="text-neutral-100">Hide tag</label>
+            </div>
+            <div>
+                <label htmlFor="installation-type" className="block font-semibold text-neutral-100 mb-2">Type of installation</label>
+                <select id="installation-type" value={installationType} onChange={(e) => setInstallationType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
+                    <option value="0">0=Airport</option>
+                    <option value="1">1=Helipad</option>
+                    <option value="2">2=Military</option>
+                    <option value="3">3=Private</option>
+                    <option value="4">4=Uncontrolled</option>
+                </select>
+            </div>
+        </div>
+      )}
+
+      {isPoint && type === 'elev' && (
+        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label htmlFor="elev-description" className="block font-semibold text-neutral-100 mb-2">Description</label>
+                <input id="elev-description" type="text" value={elevDescription} onChange={(e) => setElevDescription(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label htmlFor="elev-elevation" className="block font-semibold text-neutral-100 mb-2">Elevation</label>
+                <input id="elev-elevation" type="number" value={elevElevation} onChange={(e) => setElevElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label htmlFor="elev-text" className="block font-semibold text-neutral-100 mb-2">Text</label>
+                <input id="elev-text" type="text" value={elevText} onChange={(e) => setElevText(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+        </div>
+      )}
+
+      {isPoint && type === 'fix' && (
+        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label htmlFor="fix-type" className="block font-semibold text-neutral-100 mb-2">Fix Type</label>
+                <select id="fix-type" value={fixType} onChange={(e) => setFixType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
+                    <option value="0">0 = Enroute</option>
+                    <option value="1">1 = Terminal</option>
+                    <option value="2">2 = Both</option>
+                    <option value="3">3 = Hidden</option>
+                </select>
+            </div>
+            <div>
+                <label htmlFor="fix-is-boundary" className="block font-semibold text-neutral-100 mb-2">Fix is boundary</label>
+                <select id="fix-is-boundary" value={fixIsBoundary} onChange={(e) => setFixIsBoundary(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
+                    <option value="0">0 = OFF</option>
+                    <option value="1">1 = ON</option>
+                </select>
+            </div>
+        </div>
+      )}
+
+      {isPoint && type === 'ndb' && (
+        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label htmlFor="ndb-frequency" className="block font-semibold text-neutral-100 mb-2">Frequency</label>
+                <input id="ndb-frequency" type="number" step="0.1" value={ndbFrequency} onChange={(e) => setNdbFrequency(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label htmlFor="ndb-visibility" className="block font-semibold text-neutral-100 mb-2">Visibility</label>
+                <select id="ndb-visibility" value={ndbVisibility} onChange={(e) => setNdbVisibility(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
+                    <option value="0">0 = Show</option>
+                    <option value="1">1 = Hide</option>
+                </select>
+            </div>
+        </div>
+      )}
+
+      {isPoint && type === 'vor' && (
+        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label htmlFor="vor-frequency" className="block font-semibold text-neutral-100 mb-2">Frequency</label>
+                <input id="vor-frequency" type="number" step="0.01" value={vorFrequency} onChange={(e) => setVorFrequency(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label htmlFor="vor-visibility" className="block font-semibold text-neutral-100 mb-2">Visibility</label>
+                <select id="vor-visibility" value={vorVisibility} onChange={(e) => setVorVisibility(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
+                    <option value="0">0 = Show</option>
+                    <option value="1">1 = Hide</option>
+                </select>
+            </div>
+            <div>
+                <label htmlFor="vor-type" className="block font-semibold text-neutral-100 mb-2">VOR Type</label>
+                <select id="vor-type" value={vorType} onChange={(e) => setVorType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
+                    <option value="0">0 = VOR</option>
+                    <option value="1">1 = VORDME</option>
+                    <option value="2">2 = VORTACAN</option>
+                    <option value="3">3 = TACAN</option>
+                    <option value="4">4 = DME</option>
+                </select>
+            </div>
+            <div>
+                <label htmlFor="tacan-channel" className="block font-semibold text-neutral-100 mb-2">TACAN Channel Info</label>
+                <input id="tacan-channel" type="text" value={tacanChannel} onChange={(e) => setTacanChannel(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+        </div>
+      )}
+      
+      {isPoint && type === 'gts' && (
+        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label htmlFor="gts-icao" className="block font-semibold text-neutral-100 mb-2">Airport ICAO</label>
+                <input id="gts-icao" type="text" value={gtsAirportIcao} onChange={(e) => setGtsAirportIcao(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label htmlFor="gts-gate-type" className="block font-semibold text-neutral-100 mb-2">Gate type</label>
+                <select id="gts-gate-type" value={gateType} onChange={(e) => setGateType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
+                    <option value="L">L = Light</option>
+                    <option value="M">M = Medium</option>
+                    <option value="H">H = Heavy</option>
+                    <option value="S">S = Super</option>
+                    <option value="G">G = General Aviation</option>
+                </select>
+            </div>
+        </div>
+      )}
+
+      {isPoint && type === 'txi' && (
+        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label htmlFor="txi-icao" className="block font-semibold text-neutral-100 mb-2">Airport ICAO</label>
+                <input id="txi-icao" type="text" value={txiAirportIcao} onChange={(e) => setTxiAirportIcao(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+        </div>
+      )}
+      
+      {isPoint && type === 'vfi' && (
+        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label htmlFor="vfi-altitude" className="block font-semibold text-neutral-100 mb-2">Altitude</label>
+                <input id="vfi-altitude" type="number" value={vfiAltitude} onChange={(e) => setVfiAltitude(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label htmlFor="vfi-fix-type" className="block font-semibold text-neutral-100 mb-2">Fix type</label>
+                <select id="vfi-fix-type" value={vfiFixType} onChange={(e) => setVfiFixType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
+                    <option value="0">0 = VFR mandatory</option>
+                    <option value="1">1 = VFR</option>
+                    <option value="2">2 = VFR HELI</option>
+                    <option value="3">3 = VFR AREA</option>
+                </select>
+            </div>
+        </div>
+      )}
+
+      {isLine && type === 'rwy' && (
+        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label className="block font-semibold text-neutral-100 mb-2">Primary Runway Number</label>
+                <input type="text" value={primaryRunwayNumber} onChange={(e) => setPrimaryRunwayNumber(e.target.value)} placeholder="10R" className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label className="block font-semibold text-neutral-100 mb-2">Opposite Runway Number</label>
+                <input type="text" value={oppositeRunwayNumber} onChange={(e) => setOppositeRunwayNumber(e.target.value)} placeholder="28L" className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label className="block font-semibold text-neutral-100 mb-2">Primary Runway Elevation</label>
+                <input type="number" value={primaryRunwayElevation} onChange={(e) => setPrimaryRunwayElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label className="block font-semibold text-neutral-100 mb-2">Opposite Runway Elevation</label>
+                <input type="number" value={oppositeRunwayElevation} onChange={(e) => setOppositeRunwayElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label className="block font-semibold text-neutral-100 mb-2">Primary Runway Course</label>
+                <input type="number" value={primaryRunwayCourse} onChange={(e) => setPrimaryRunwayCourse(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label className="block font-semibold text-neutral-100 mb-2">Opposite Runway Course</label>
+                <input type="number" value={oppositeRunwayCourse} onChange={(e) => setOppositeRunwayCourse(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+        </div>
+      )}
+
+      {isPoint && type === 'airspace' && (
+         <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+             <div>
+                <label className="block font-semibold text-neutral-100 mb-2">Font Size</label>
+                <input type="number" value={airspaceFontSize} onChange={(e) => setAirspaceFontSize(parseInt(e.target.value, 10) || 15)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+         </div>
+      )}
+
+      {isPoint && type === 'mva' && (
+         <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
+            <div>
+                <label className="block font-semibold text-neutral-100 mb-2">Description</label>
+                <input type="text" value={mvaDescription} onChange={(e) => setMvaDescription(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+            <div>
+                <label className="block font-semibold text-neutral-100 mb-2">Font Size</label>
+                <input type="number" value={mvaFontSize} onChange={(e) => setMvaFontSize(parseInt(e.target.value, 10) || 15)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
+            </div>
+         </div>
+      )}
+      
+      {type === 'geo' && (
         <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
             <div>
                 <label htmlFor="color-attribute" className="block font-semibold text-neutral-100 mb-2">Color Attribute</label>
@@ -165,7 +481,7 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
         </div>
       )}
 
-      {isPolygon && (
+      {type === 'tfl' && (
         <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
             <div>
                 <label htmlFor="polygon-type" className="block font-semibold text-neutral-100 mb-2">Polygon Type</label>

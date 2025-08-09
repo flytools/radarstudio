@@ -456,6 +456,9 @@ function App() {
         });
 
         setKmlGeoJson(geojsonData);
+        if(draw) {
+            draw.set(geojsonData);
+        }
         setSidebarView(null);
         setActiveSidebarTab('Input');
         setSelectedFeature(null);
@@ -465,15 +468,25 @@ function App() {
   };
 
   const handleFeatureUpdate = (updatedFeature: GeoJSON.Feature) => {
-    if (!kmlGeoJson || !updatedFeature.id) return;
-    setKmlGeoJson(currentGeoJson => {
-      if (!currentGeoJson) return null;
-      const updatedFeatures = currentGeoJson.features.map(f => 
-        f.id === updatedFeature.id ? updatedFeature : f
-      );
-      return { ...currentGeoJson, features: updatedFeatures };
-    });
-    setSelectedFeature(updatedFeature);
+    if (!kmlGeoJson || !updatedFeature.id || !draw) return;
+
+    const featureId = updatedFeature.id as string;
+    const newProperties = updatedFeature.properties;
+
+    if (newProperties) {
+        for (const key in newProperties) {
+            const currentFeature = draw.get(featureId);
+            if (currentFeature && currentFeature.properties[key] !== newProperties[key]) {
+                draw.setFeatureProperty(featureId, key, newProperties[key]);
+            }
+        }
+    }
+    
+    const updatedData = draw.getAll();
+    setKmlGeoJson(updatedData);
+    
+    const refreshedFeature = updatedData.features.find(f => f.id === featureId);
+    setSelectedFeature(refreshedFeature || null);
   };
 
   const handleDeleteFeature = () => {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Trash2, MapPin, Minus, Square } from 'lucide-react';
+import { Edit, Trash2, MapPin, Minus, Square, Move } from 'lucide-react';
 
 type EditButtonsProps = {
   drawType: string;
@@ -26,10 +26,11 @@ const ToolButton = ({ children, onClick, title, isActive, disabled }: { children
   </button>
 );
 
-const pointTypes = ['apt', 'elev', 'fix', 'ndb', 'gts', 'txi', 'vor', 'vfi'];
+// Grupos de tipos atualizados para a nova lógica
+const pointTypes = ['apt', 'elev', 'fix', 'vor', 'ndb', 'gts', 'txi', 'vfi'];
 const lineTypes = ['rwy', 'vrt', 'geo'];
-const polygonTypes = ['airspace', 'tfl'];
-const pointAndLineTypes = ['awh', 'awl', 'mva'];
+const polygonTypes = ['tfl'];
+const pointAndLineTypes = ['awh', 'awl', 'mva', 'airspace'];
 const multipointTypes = ['sid', 'str'];
 
 const EditButtons = ({ 
@@ -61,10 +62,10 @@ const EditButtons = ({
           <option value="apt">Airports (.apt)</option>
           <option value="elev">Elevation Data (.elev)</option>
           <option value="fix">Navigation Fixes (.fix)</option>
+          <option value="vor">VOR Navaids (.vor)</option>
           <option value="ndb">NDB Navaids (.ndb)</option>
           <option value="gts">Gates & Parking (.gts)</option>
           <option value="txi">Taxiway Labels (.txi)</option>
-          <option value="vor">VOR Navaids (.vor)</option>
           <option value="vfi">VFR Fixes (.vfi)</option>
         </optgroup>
         <optgroup label="Line">
@@ -73,13 +74,13 @@ const EditButtons = ({
           <option value="geo">Geographic Lines (.geo)</option>
         </optgroup>
         <optgroup label="Polygon">
-          <option value="airspace">Airspace (.airspace or .artcc)</option>
           <option value="tfl">Static Polygons (.tfl)</option>
         </optgroup>
         <optgroup label="Point and Line">
           <option value="awh">High Altitude Airways (.awh)</option>
           <option value="awl">Low Altitude Airways (.awl)</option>
           <option value="mva">Minimum Vectoring Altitude (.mva)</option>
+          <option value="airspace">Airspace (.airspace or .artcc)</option>
         </optgroup>
         <optgroup label="Multipoint">
           <option value="sid">Standard Departures (SID) (.sid)</option>
