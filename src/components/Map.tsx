@@ -17,11 +17,7 @@ interface MapProps {
   setIsLoading: (isLoading: boolean) => void;
   mapProjection: 'mercator' | 'globe';
   kmlGeoJson: GeoJSON.FeatureCollection | null;
-  onFeatureSelect: (feature: GeoJSON.Feature | null) => void;
   setDraw: (draw: MapboxDraw) => void;
-  setKmlGeoJson: (data: GeoJSON.FeatureCollection) => void;
-  onExitEditAndMoveModes: () => void;
-  isMoving: boolean;
 }
 
 const emptyGeoJSON: GeoJSON.FeatureCollection<GeoJSON.Geometry> = {
@@ -29,7 +25,7 @@ const emptyGeoJSON: GeoJSON.FeatureCollection<GeoJSON.Geometry> = {
   features: [],
 };
 
-function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, setIsLoading, mapProjection, kmlGeoJson, onFeatureSelect, setDraw, setKmlGeoJson, onExitEditAndMoveModes, isMoving }: MapProps) {
+function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, setIsLoading, mapProjection, kmlGeoJson, setDraw }: MapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const drawInstance = useRef<MapboxDraw | null>(null);
@@ -54,17 +50,6 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
       displayControlsDefault: false,
       controls: {},
       userProperties: true,
-      modes: {
-        ...MapboxDraw.modes,
-        simple_select: {
-          ...MapboxDraw.modes.simple_select,
-          dragMove: () => isMoving,
-        },
-        direct_select: {
-            ...MapboxDraw.modes.direct_select,
-            dragMove: () => isMoving,
-        }
-      }
     });
     drawInstance.current = draw;
     setDraw(draw);
@@ -87,6 +72,9 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
           'star-intensity': 0.6
         });
 
+        // INÍCIO DA REMOÇÃO: Os manipuladores de evento de desenho abaixo foram removidos
+        // porque agora são gerenciados pelo App.tsx para evitar conflitos.
+        /*
         const updateFeatures = () => {
             const data = draw.getAll();
             setKmlGeoJson(data as GeoJSON.FeatureCollection);
@@ -104,10 +92,12 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
                 onFeatureSelect(null);
             }
         });
+        */
+        // FIM DA REMOÇÃO
       }
     });
 
-  }, [onMapLoad, onFeatureSelect, setDraw, setKmlGeoJson, onExitEditAndMoveModes, isMoving]);
+  }, [onMapLoad, setDraw]);
   
   useEffect(() => { if (map.current) map.current.setProjection(mapProjection); }, [mapProjection]);
 

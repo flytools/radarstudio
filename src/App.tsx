@@ -91,7 +91,7 @@ function App() {
   const initialProjection = (Cookies.get('mapProjection') as 'mercator' | 'globe') || 'globe';
   const [tiffBlob, setTiffBlob] = useState<Blob | null>(null);
   const [sidebarView, setSidebarView] = useState<string | null>(null);
-  const [mapInstance, setMapInstance] = useState<any | null>(null);
+  const [mapInstance, setMapInstance] = useState<mapboxgl.Map | null>(null);
   const [isMeasuring, setIsMeasuring] = useState(false);
   const [tiffOpacity, setTiffOpacity] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
@@ -102,13 +102,71 @@ function App() {
   const [selectedFeature, setSelectedFeature] = useState<GeoJSON.Feature | null>(null);
   const [activeSidebarTab, setActiveSidebarTab] = useState('Input');
   const [exportOutput, setExportOutput] = useState('');
+  const [drawType, setDrawType] = useState('general');
 
   const [draw, setDraw] = useState<MapboxDraw | null>(null);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isMoving, setIsMoving] = useState(false);
 
   const kmlInputRef = useRef<HTMLInputElement>(null);
   const tiffInputRef = useRef<HTMLInputElement>(null);
+
+  const onFeatureSelect = (feature: GeoJSON.Feature | null) => {
+    if (!feature) {
+      setSelectedFeature(null);
+      return;
+    }
+    const featureId = feature.id;
+    if (kmlGeoJson?.features && featureId) {
+      const featureFromState = kmlGeoJson.features.find(f => f.id === featureId);
+      setSelectedFeature(featureFromState || null);
+    } else {
+      setSelectedFeature(feature);
+    }
+    setActiveSidebarTab('Options');
+  };
+
+  useEffect(() => {
+    if (mapInstance && draw) {
+      const handleDrawCreate = (e) => {
+        const newFeature = e.features[0];
+        
+        draw.setFeatureProperty(newFeature.id, 'type', drawType);
+        draw.setFeatureProperty(newFeature.id, 'name', `Feature #${newFeature.id.substring(0, 5)}`);
+
+        const data = draw.getAll();
+        setKmlGeoJson(data as GeoJSONFeatureCollection);
+        
+        setSelectedFeature(newFeature);
+        setActiveSidebarTab('Options');
+      };
+
+      const handleDrawUpdateOrDelete = () => {
+        const data = draw.getAll();
+        setKmlGeoJson(data as GeoJSONFeatureCollection);
+      };
+
+      const handleSelectionChange = (e) => {
+        if (e.features.length > 0) {
+            onFeatureSelect(e.features[0] as GeoJSON.Feature);
+        } else {
+            onFeatureSelect(null);
+        }
+      };
+
+      mapInstance.on('draw.create', handleDrawCreate);
+      mapInstance.on('draw.delete', handleDrawUpdateOrDelete);
+      mapInstance.on('draw.update', handleDrawUpdateOrDelete);
+      mapInstance.on('draw.selectionchange', handleSelectionChange);
+      
+      return () => {
+        if (mapInstance.getStyle()) {
+          mapInstance.off('draw.create', handleDrawCreate);
+          mapInstance.off('draw.delete', handleDrawUpdateOrDelete);
+          mapInstance.off('draw.update', handleDrawUpdateOrDelete);
+          mapInstance.off('draw.selectionchange', handleSelectionChange);
+        }
+      };
+    }
+  }, [mapInstance, draw, drawType, kmlGeoJson]);
 
   const showUploader = () => {
     setSidebarView('uploader');
@@ -118,6 +176,21 @@ function App() {
   const handleShowExportForm = () => {
     setSidebarView('export-form');
     setActiveSidebarTab('Input');
+  };
+
+  const handleRemoveTiff = () => {
+    const isConfirmed = window.confirm("Are you sure you want to remove the .tif image from the map?");
+    if (isConfirmed) {
+      if (mapInstance?.getLayer('geotiff-layer')) {
+        mapInstance.removeLayer('geotiff-layer');
+      }
+      if (mapInstance?.getSource('geotiff-source')) {
+        mapInstance.removeSource('geotiff-source');
+      }
+      setTiffBlob(null);
+      setSidebarView(null);
+      toast.info(".tif image removed.");
+    }
   };
 
   const handleClearWorkspace = () => {
@@ -130,8 +203,6 @@ function App() {
       setSidebarView(null);
       setActiveSidebarTab('Input');
       setExportOutput('');
-      setIsEditing(false);
-      setIsMoving(false);
       toast.info("Workspace cleared.");
     }
   };
@@ -146,7 +217,7 @@ function App() {
                     break;
                 case 'i':
                     event.preventDefault();
-                    showUploader(); // Garante que a sidebar seja exibida
+                    showUploader();
                     tiffInputRef.current?.click();
                     break;
                 case 'e':
@@ -166,7 +237,7 @@ function App() {
     return () => {
         window.removeEventListener('keydown', handleKeyDown);
     };
-  }, []); // O array vazio garante que o listener seja adicionado apenas uma vez
+  }, []);
 
   const handleGenerateExport = (formState) => {
     if (!kmlGeoJson || !kmlGeoJson.features || kmlGeoJson.features.length === 0) {
@@ -332,21 +403,6 @@ function App() {
     setSidebarView('uploader');
     setActiveSidebarTab('Input');
   };
-
-  const handleRemoveTiff = () => {
-    const isConfirmed = window.confirm("Are you sure you want to remove the .tif image from the map?");
-    if (isConfirmed) {
-      if (mapInstance?.getLayer('geotiff-layer')) {
-        mapInstance.removeLayer('geotiff-layer');
-      }
-      if (mapInstance?.getSource('geotiff-source')) {
-        mapInstance.removeSource('geotiff-source');
-      }
-      setTiffBlob(null);
-      setSidebarView(null);
-      toast.info(".tif image removed.");
-    }
-  };
   
   const handleKmlFileSelect = (file: File) => {
     const reader = new FileReader();
@@ -382,6 +438,7 @@ function App() {
           feature.properties = {
             ...feature.properties,
             name: feature.properties.name || `Feature #${index + 1}`,
+            type: 'general',
             'color-attribute': '',
             'dash-interval': 0,
             prefix: '',
@@ -406,21 +463,6 @@ function App() {
     };
     reader.readAsText(file);
   };
-  
-  const handleFeatureSelect = (featureFromMap: GeoJSON.Feature | null) => {
-    if (!featureFromMap) {
-      setSelectedFeature(null);
-      return;
-    }
-    const featureId = featureFromMap.id;
-    if (kmlGeoJson?.features && featureId) {
-      const featureFromState = kmlGeoJson.features.find(f => f.id === featureId);
-      setSelectedFeature(featureFromState || null);
-    } else {
-      setSelectedFeature(featureFromMap);
-    }
-    setActiveSidebarTab('Options');
-  };
 
   const handleFeatureUpdate = (updatedFeature: GeoJSON.Feature) => {
     if (!kmlGeoJson || !updatedFeature.id) return;
@@ -434,43 +476,6 @@ function App() {
     setSelectedFeature(updatedFeature);
   };
 
-  const handleEnterEditMode = () => {
-    if (!draw) return;
-    if (isEditing) {
-      draw.changeMode('simple_select');
-      setIsEditing(false);
-    } else {
-      if (selectedFeature?.id) {
-        draw.changeMode('direct_select', { featureId: selectedFeature.id as string });
-        setIsEditing(true);
-        setIsMoving(false);
-      } else {
-        toast.warn("Please select a feature to edit vertices.");
-      }
-    }
-  };
-
-  const handleEnableMoveMode = () => {
-    if (!draw) return;
-    if (isMoving) {
-      draw.changeMode('simple_select');
-      setIsMoving(false);
-    } else {
-      if (selectedFeature?.id) {
-        draw.changeMode('direct_select', { featureId: selectedFeature.id as string });
-        setIsMoving(true);
-        setIsEditing(false);
-      } else {
-        toast.warn("Please select a feature to move.");
-      }
-    }
-  };
-
-  const handleExitEditAndMoveModes = () => {
-    setIsEditing(false);
-    setIsMoving(false);
-  };
-
   const handleDeleteFeature = () => {
     if (!draw || !selectedFeature?.id) return;
     const selectedId = selectedFeature.id as string;
@@ -482,8 +487,6 @@ function App() {
       return { ...currentGeoJson, features: featuresWithoutDeleted };
     });
     setSelectedFeature(null);
-    setIsEditing(false);
-    setIsMoving(false);
   };
 
   const handleDrawPoint = () => draw?.changeMode('draw_point');
@@ -555,14 +558,12 @@ function App() {
         />
         <div className="flex-1 relative bg-neutral-200">
           <EditButtons
-            onEnterEditMode={handleEnterEditMode}
+            drawType={drawType}
+            onDrawTypeChange={setDrawType}
             onDeleteFeature={handleDeleteFeature}
             onDrawPoint={handleDrawPoint}
             onDrawLine={handleDrawLine}
             onDrawPolygon={handleDrawPolygon}
-            onEnableMoveMode={handleEnableMoveMode}
-            isEditing={isEditing}
-            isMoving={isMoving}
             hasSelection={!!selectedFeature}
           />
           <Map 
@@ -574,11 +575,7 @@ function App() {
             setIsMeasuring={setIsMeasuring}
             setIsLoading={setIsLoading}
             kmlGeoJson={kmlGeoJson}
-            onFeatureSelect={handleFeatureSelect}
             setDraw={setDraw}
-            setKmlGeoJson={setKmlGeoJson}
-            onExitEditAndMoveModes={handleExitEditAndMoveModes}
-            isMoving={isMoving}
           /> 
         </div>
         <Toolbar 

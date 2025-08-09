@@ -9,6 +9,7 @@ import { EditorView } from "@codemirror/view";
 
 const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature, onSave: (feature: GeoJSON.Feature) => void, onDelete: () => void }) => {
   const [name, setName] = React.useState(feature.properties?.name || '');
+  const [type, setType] = React.useState(feature.properties?.type || 'general');
   const [colorAttribute, setColorAttribute] = React.useState(feature.properties?.['color-attribute'] || '');
   const [dashInterval, setDashInterval] = React.useState(feature.properties?.['dash-interval'] || 0);
   const [prefix, setPrefix] = React.useState(feature.properties?.prefix || '');
@@ -20,12 +21,15 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
   const [strokeColor, setStrokeColor] = React.useState(feature.properties?.['stroke-color'] || '#000000');
   const [fillColorClear, setFillColorClear] = React.useState(feature.properties?.['fill-color-clear'] || false);
 
+  // Variáveis para controlar a exibição dos campos
+  const isPoint = feature.geometry.type === 'Point';
   const isLine = feature.geometry.type === 'LineString';
   const isPolygon = feature.geometry.type === 'Polygon';
 
   React.useEffect(() => {
     if (feature.properties) {
         setName(feature.properties.name || '');
+        setType(feature.properties.type || 'general');
         setColorAttribute(feature.properties['color-attribute'] || '');
         setDashInterval(feature.properties['dash-interval'] || 0);
         setPrefix(feature.properties.prefix || '');
@@ -46,6 +50,7 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
       properties: { 
         ...feature.properties, 
         name,
+        type,
         'color-attribute': colorAttribute,
         'dash-interval': dashInterval,
         prefix,
@@ -71,6 +76,63 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
         </button>
       </div>
       
+      <div>
+        <label htmlFor="feature-type" className="block font-semibold text-neutral-100 mb-2">Type</label>
+        <select 
+            id="feature-type" 
+            value={type} 
+            onChange={(e) => setType(e.target.value)} 
+            className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"
+        >
+            <optgroup label="General">
+                <option value="general">General data</option>
+            </optgroup>
+            
+            {isPoint && (
+              <optgroup label="Point">
+                  <option value="apt">Airports (.apt)</option>
+                  <option value="elev">Elevation Data (.elev)</option>
+                  <option value="fix">Navigation Fixes (.fix)</option>
+                  <option value="ndb">NDB Navaids (.ndb)</option>
+                  <option value="gts">Gates & Parking (.gts)</option>
+                  <option value="txi">Taxiway Labels (.txi)</option>
+                  <option value="vor">VOR Navaids (.vor)</option>
+                  <option value="vfi">VFR Fixes (.vfi)</option>
+              </optgroup>
+            )}
+
+            {isLine && (
+              <optgroup label="Line">
+                  <option value="rwy">Runways (.rwy)</option>
+                  <option value="vrt">VFR Routes (.vrt)</option>
+                  <option value="geo">Geographic Lines (.geo)</option>
+              </optgroup>
+            )}
+
+            {isPolygon && (
+              <optgroup label="Polygon">
+                  <option value="airspace">Airspace (.airspace or .artcc)</option>
+                  <option value="tfl">Static Polygons (.tfl)</option>
+              </optgroup>
+            )}
+
+            {(isPoint || isLine) && (
+              <optgroup label="Point and Line">
+                  <option value="awh">High Altitude Airways (.awh)</option>
+                  <option value="awl">Low Altitude Airways (.awl)</option>
+                  <option value="mva">Minimum Vectoring Altitude (.mva)</option>
+              </optgroup>
+            )}
+
+            {(isPoint || isLine) && (
+              <optgroup label="Multipoint">
+                  <option value="sid">Standard Departures (SID) (.sid)</option>
+                  <option value="str">Standard Arrivals (STAR) (.str)</option>
+              </optgroup>
+            )}
+        </select>
+      </div>
+
       <div>
         <label htmlFor="feature-name" className="block font-semibold text-neutral-100 mb-2">Name</label>
         <input id="feature-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>

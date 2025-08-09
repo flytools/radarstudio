@@ -1,15 +1,13 @@
-import React from 'react';
-import { Edit, Trash2, MapPin, Minus, Square, Move } from 'lucide-react';
+import React, { useState } from 'react';
+import { Trash2, MapPin, Minus, Square } from 'lucide-react';
 
 type EditButtonsProps = {
-  onEnterEditMode: () => void;
+  drawType: string;
+  onDrawTypeChange: (type: string) => void;
   onDeleteFeature: () => void;
   onDrawPoint: () => void;
   onDrawLine: () => void;
   onDrawPolygon: () => void;
-  onEnableMoveMode: () => void;
-  isEditing: boolean;
-  isMoving: boolean;
   hasSelection: boolean;
 };
 
@@ -28,45 +26,79 @@ const ToolButton = ({ children, onClick, title, isActive, disabled }: { children
   </button>
 );
 
+const pointTypes = ['apt', 'elev', 'fix', 'ndb', 'gts', 'txi', 'vor', 'vfi'];
+const lineTypes = ['rwy', 'vrt', 'geo'];
+const polygonTypes = ['airspace', 'tfl'];
+const pointAndLineTypes = ['awh', 'awl', 'mva'];
+const multipointTypes = ['sid', 'str'];
+
 const EditButtons = ({ 
-    onEnterEditMode, 
+    drawType,
+    onDrawTypeChange,
     onDeleteFeature, 
     onDrawPoint, 
     onDrawLine, 
     onDrawPolygon, 
-    onEnableMoveMode,
-    isEditing,
-    isMoving,
     hasSelection 
 }: EditButtonsProps) => {
+
+  const isPointDisabled = lineTypes.includes(drawType) || polygonTypes.includes(drawType);
+  const isLineDisabled = pointTypes.includes(drawType) || polygonTypes.includes(drawType);
+  const isPolygonDisabled = pointTypes.includes(drawType) || lineTypes.includes(drawType) || pointAndLineTypes.includes(drawType) || multipointTypes.includes(drawType);
+
   return (
-    <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-neutral-900 p-2 rounded-lg shadow-lg flex gap-2 border border-neutral-700">
-      <ToolButton onClick={onDrawPoint} title="Desenhar Ponto">
+    <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-neutral-900 p-2 rounded-lg shadow-lg flex gap-2 border border-neutral-700 items-center">
+      <select
+        name="type"
+        value={drawType}
+        onChange={(e) => onDrawTypeChange(e.target.value)}
+        className="bg-neutral-800 text-white text-sm rounded-md p-2 h-full focus:outline-none focus:ring-1 focus:ring-amber-500 border border-neutral-700"
+      >
+        <optgroup label="General">
+          <option value="general">General data</option>
+        </optgroup>
+        <optgroup label="Point">
+          <option value="apt">Airports (.apt)</option>
+          <option value="elev">Elevation Data (.elev)</option>
+          <option value="fix">Navigation Fixes (.fix)</option>
+          <option value="ndb">NDB Navaids (.ndb)</option>
+          <option value="gts">Gates & Parking (.gts)</option>
+          <option value="txi">Taxiway Labels (.txi)</option>
+          <option value="vor">VOR Navaids (.vor)</option>
+          <option value="vfi">VFR Fixes (.vfi)</option>
+        </optgroup>
+        <optgroup label="Line">
+          <option value="rwy">Runways (.rwy)</option>
+          <option value="vrt">VFR Routes (.vrt)</option>
+          <option value="geo">Geographic Lines (.geo)</option>
+        </optgroup>
+        <optgroup label="Polygon">
+          <option value="airspace">Airspace (.airspace or .artcc)</option>
+          <option value="tfl">Static Polygons (.tfl)</option>
+        </optgroup>
+        <optgroup label="Point and Line">
+          <option value="awh">High Altitude Airways (.awh)</option>
+          <option value="awl">Low Altitude Airways (.awl)</option>
+          <option value="mva">Minimum Vectoring Altitude (.mva)</option>
+        </optgroup>
+        <optgroup label="Multipoint">
+          <option value="sid">Standard Departures (SID) (.sid)</option>
+          <option value="str">Standard Arrivals (STAR) (.str)</option>
+        </optgroup>
+      </select>
+
+      <div className="border-l border-neutral-700 h-6 mx-1"></div>
+
+      <ToolButton onClick={onDrawPoint} title="Desenhar Ponto" disabled={isPointDisabled}>
         <MapPin size={20} />
       </ToolButton>
-      <ToolButton onClick={onDrawLine} title="Desenhar Linha">
+      <ToolButton onClick={onDrawLine} title="Desenhar Linha" disabled={isLineDisabled}>
         <Minus size={20} />
       </ToolButton>
-      <ToolButton onClick={onDrawPolygon} title="Desenhar Polígono">
+      <ToolButton onClick={onDrawPolygon} title="Desenhar Polígono" disabled={isPolygonDisabled}>
         <Square size={20} />
       </ToolButton>
-      <div className="border-l border-neutral-700 mx-2"></div>
-      <ToolButton 
-        onClick={onEnableMoveMode} 
-        title={isMoving ? "Sair do modo de mover" : "Mover feição selecionada"}
-        isActive={isMoving}
-        disabled={!hasSelection}
-      >
-        <Move size={20} />
-      </ToolButton>
-      <ToolButton 
-        onClick={onEnterEditMode} 
-        title={isEditing ? "Sair do modo de edição" : "Editar vértices da feição"}
-        isActive={isEditing}
-        disabled={!hasSelection}
-      >
-        <Edit size={20} />
-      </ToolButton>
+      <div className="border-l border-neutral-700 h-6 mx-1"></div>
       <ToolButton 
         onClick={onDeleteFeature} 
         title="Excluir feição selecionada"
