@@ -104,8 +104,9 @@ function App() {
   };
 
   const handleRemoveTiff = () => {
-    const isConfirmed = window.confirm("Are you sure you want to remove the .tif image from the map?");
-    if (isConfirmed) {
+    // Usar um modal personalizado em vez de window.confirm
+    const confirmRemoval = window.confirm("Tem certeza de que deseja remover a imagem .tif do mapa?");
+    if (confirmRemoval) {
       if (mapInstance?.getLayer('geotiff-layer')) {
         mapInstance.removeLayer('geotiff-layer');
       }
@@ -119,8 +120,9 @@ function App() {
   };
 
   const handleClearWorkspace = () => {
-    const isConfirmed = window.confirm("Are you sure you want to clear the entire workspace? This action cannot be undone.");
-    if (isConfirmed) {
+    // Usar um modal personalizado em vez de window.confirm
+    const confirmClear = window.confirm("Tem certeza de que deseja limpar todo o espaço de trabalho? Esta ação não pode ser desfeita.");
+    if (confirmClear) {
       handleRemoveTiff();
       draw?.deleteAll();
       setKmlGeoJson({ type: 'FeatureCollection', features: [] });
@@ -338,6 +340,10 @@ function App() {
         setKmlGeoJson(newGeoJson);
         if(draw) {
             draw.set(newGeoJson);
+            if (mapInstance && newGeoJson.features.length > 0) {
+              const bbox = turf.bbox(newGeoJson);
+              mapInstance.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 50, duration: 1000 });
+            }
         }
         setSidebarView(null);
         setActiveSidebarTab('Input');
@@ -356,8 +362,9 @@ function App() {
         reader.onload = (e) => {
             const content = e.target?.result as string;
             const lines = content.split('\n');
-            const airspaceLines: { [key: string]: [number, number][] } = {};
-            const vrtLines: { [key: string]: [number, number][] } = {};
+            const airspaceLines: { [key: string]: [number, number][] } = {}; // Used for airspace, awl, awh
+            const mvaLineSegments: { [key: string]: { coords: [number, number][], description: string, fontSize: number } } = {}; // Dedicated for MVA 'T' lines
+
             if (extension === 'ap' || extension === 'apt') {
                 lines.forEach(line => {
                     if (!line.trim() || line.startsWith('//')) return;
@@ -750,35 +757,51 @@ function App() {
                 });
                 finalizeCurrentPolygon();
             } else if (extension === 'mva') {
-              lines.forEach(line => {
+                const mvaLineSegments: { [name: string]: { coords: [number, number][], description: string, fontSize: number } } = {};
+
+                lines.forEach(line => {
                     if (!line.trim() || line.startsWith('//')) return;
                     const parts = line.split(';').map(p => p.trim());
-                    if (parts.length < 4) return;
-                    const [featureType, name, latDMS, lonDMS, description, fontSize] = parts;
-                    const lat = dmsToDecimalV2(latDMS);
-                    const lon = dmsToDecimalV2(lonDMS);
-                    if (lat === null || lon === null) return;
-                    if (featureType === 'L') {
+                    // Espera-se: MVA TYPE;NAME;LATITUDE;LONGITUDE;DESCRIPTION;FONTSIZE;
+                    if (parts.length < 6) { 
+                        return;
+                    }
+                    const [mvaType, name, latDMS, lonDMS, description, fontSizeStr] = parts;
+                    
+                    const latitude = dmsToDecimalV2(latDMS);
+                    const longitude = dmsToDecimalV2(lonDMS);
+                    const fontSize = parseInt(fontSizeStr, 10);
+
+                    if (latitude === null || longitude === null) {
+                        return;
+                    }
+
+                    if (mvaType === 'L') { // Feição de ponto
                         const newId = uuidv4();
                         newFeatures.push({
                             type: 'Feature',
                             id: newId,
-                            geometry: { type: 'Point', coordinates: [lon, lat] },
-                            properties: { id: newId, type: 'mva', name: name, description: description, 'font-size':fontSize }
+                            geometry: { type: 'Point', coordinates: [longitude, latitude] },
+                            properties: { id: newId, type: 'mva', name: name, description: description, 'font-size': fontSize }
                         });
-                    } else if (featureType === 'T') {
-                        if (!airspaceLines[name]) airspaceLines[name] = [];
-                        airspaceLines[name].push([lon, lat]);
+                    } else if (mvaType === 'T') { // Feição de linha, potencialmente multi-segmentos
+                        if (!mvaLineSegments[name]) {
+                            mvaLineSegments[name] = { coords: [], description: description, fontSize: fontSize };
+                        }
+                        mvaLineSegments[name].coords.push([longitude, latitude]);
                     }
                 });
-                for (const name in airspaceLines) {
-                    if (airspaceLines[name].length > 1) {
+
+                // Após processar todas as linhas, crie as feições LineString para os tipos 'T'
+                for (const name in mvaLineSegments) {
+                    const lineData = mvaLineSegments[name];
+                    if (lineData.coords.length > 1) {
                         const newId = uuidv4();
                         newFeatures.push({
                             type: 'Feature',
                             id: newId,
-                            geometry: { type: 'LineString', coordinates: airspaceLines[name] },
-                            properties: { id: newId, type: 'mva', name }
+                            geometry: { type: 'LineString', coordinates: lineData.coords },
+                            properties: { id: newId, type: 'mva', name: name, description: lineData.description, 'font-size': lineData.fontSize }
                         });
                     }
                 }
@@ -856,6 +879,11 @@ function App() {
                 setKmlGeoJson(newGeoJson);
                 if (draw) {
                     draw.set(newGeoJson);
+                    // Zoom para as feições importadas
+                    if (mapInstance) {
+                        const bbox = turf.bbox(newGeoJson);
+                        mapInstance.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 50, duration: 1000 });
+                    }
                 }
             }
         };

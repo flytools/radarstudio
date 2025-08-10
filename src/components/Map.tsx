@@ -40,9 +40,21 @@ const customIconTypes = Object.keys(svgIcons);
 const getCustomDrawStyles = () => {
     const styles = MapboxDraw.lib.theme;
 
+    // Define the base line style with the new condition
     const lineStyle = {
         "line-color": [
             "case",
+            ["all", ["==", ["get", "user_type"], "geo"], ["==", ["get", "user_color-attribute"], "APRON"]], "#FEE685",
+            ["all", ["==", ["get", "user_type"], "geo"], ["==", ["get", "user_color-attribute"], "BUILDING"]], "gray",
+            ["all", ["==", ["get", "user_type"], "geo"], ["==", ["get", "user_color-attribute"], "COAST"]], "#1447E6",
+            ["all", ["==", ["get", "user_type"], "geo"], ["==", ["get", "user_color-attribute"], "DANGER"]], "red",
+            ["all", ["==", ["get", "user_type"], "geo"], ["==", ["get", "user_color-attribute"], "PIER"]], "#FEE685",
+            ["all", ["==", ["get", "user_type"], "geo"], ["==", ["get", "user_color-attribute"], "PROHIBIT"]], "#FF6467",
+            ["all", ["==", ["get", "user_type"], "geo"], ["==", ["get", "user_color-attribute"], "RESTRICT"]], "#E17100",
+            ["all", ["==", ["get", "user_type"], "geo"], ["==", ["get", "user_color-attribute"], "RUNWAY"]], "#8200DB",
+            ["all", ["==", ["get", "user_type"], "geo"], ["==", ["get", "user_color-attribute"], "STOPBAR"]], "red",
+            ["all", ["==", ["get", "user_type"], "geo"], ["==", ["get", "user_color-attribute"], "TAXI_CENTER"]], "#FFD230",
+            ["all", ["==", ["get", "user_type"], "geo"], ["==", ["get", "user_color-attribute"], "TAXIWAY"]], "white",
             ["==", ["get", "user_type"], "rwy"], "purple",
             ["==", ["get", "user_type"], "vrt"], "#79716B",
             ["==", ["get", "user_type"], "awh"], "darkgray",
@@ -53,7 +65,7 @@ const getCustomDrawStyles = () => {
             ["==", ["get", "user_type"], "geo"], "#3bb2d0",
             ["==", ["get", "user_type"], "sid"], "#9AE600",
             ["==", ["get", "user_type"], "str"], "#00D3F2",
-            "#fbbd23"
+            "#fbbd23" // Cor padrão
         ],
         "line-width": [
             "case",
@@ -77,6 +89,33 @@ const getCustomDrawStyles = () => {
             style.paint['line-color'] = lineStyle["line-color"];
             style.paint['line-width'] = lineStyle["line-width"];
             style.paint['line-opacity'] = lineStyle["line-opacity"];
+        }
+        // Aplica o fill-color personalizado para polígonos TFL
+        if (style.id === 'gl-draw-polygon-fill-inactive' || style.id === 'gl-draw-polygon-fill-active') {
+            style.paint['fill-color'] = [
+                "case",
+                ["all", ["==", ["get", "user_type"], "tfl"], ["has", "user_fill-color"]], ["get", "user_fill-color"],
+                "#fbbd23" // Cor padrão para polígonos
+            ];
+            style.paint['fill-opacity'] = [
+                "case",
+                ["all", ["==", ["get", "user_type"], "tfl"], ["==", ["get", "user_fill-color-clear"], true]], 0, // Transparente se fill-color-clear for verdadeiro
+                ["all", ["==", ["get", "user_type"], "tfl"], ["has", "user_fill-color"]], 0.5, // 50% de opacidade se a cor de preenchimento for definida
+                0.1 // Opacidade padrão para polígonos
+            ];
+        }
+        // Aplica o stroke-color e stroke-width personalizados para polígonos TFL
+        if (style.id === 'gl-draw-polygon-stroke-inactive' || style.id === 'gl-draw-polygon-stroke-active') {
+            style.paint['line-color'] = [
+                "case",
+                ["all", ["==", ["get", "user_type"], "tfl"], ["has", "user_stroke-color"]], ["get", "user_stroke-color"],
+                "#fbbd23" // Cor padrão da borda
+            ];
+            style.paint['line-width'] = [
+                "case",
+                ["all", ["==", ["get", "user_type"], "tfl"], ["has", "user_stroke-width"]], ["get", "user_stroke-width"],
+                2 // Largura padrão da borda
+            ];
         }
     });
 
@@ -237,7 +276,7 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
         if (tempPopup.current) tempPopup.current.remove();
         const popup = new Popup({ closeButton: false, anchor: 'bottom-left', className: 'temporary-distance-popup' })
           .setLngLat(e.lngLat)
-          .setHTML(`<strong>Segment:</strong> ${segmentDistance.toFixed(1)} nm<br><strong>Total:</strong> ${totalDistance.toFixed(1)} nm<br><strong>Mag:</strong> ${magneticBearing.toFixed(1)}°`)
+          .setHTML(`<strong>Segmento:</strong> ${segmentDistance.toFixed(1)} nm<br><strong>Total:</strong> ${totalDistance.toFixed(1)} nm<br><strong>Mag:</strong> ${magneticBearing.toFixed(1)}°`)
           .addTo(map.current!);
         tempPopup.current = popup;
         const segmentDistanceMeters = turf.distance(lastPoint as turf.helpers.Position, endPoint, { units: 'meters' });
@@ -263,7 +302,7 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
                 if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
                 const data = await response.json();
                 if (data?.result?.length > 0) magneticDeclination.current = data.result[0].declination;
-            } catch (error) { console.error("Error fetching magnetic declination:", error); }
+            } catch (error) { console.error("Erro ao buscar declinação magnética:", error); }
             if( (Array.isArray(coords) ? coords[0] : coords.lng) < 0) magneticDeclination.current *= -1;
         } else {
             const lastPoint = linePoints.current[linePoints.current.length - 1];
@@ -281,7 +320,7 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
             if (angle > 90 || angle < -90) angle += 180;
             const segmentPopup = new Popup({ closeButton: false, closeOnClick: false, anchor: 'center', className: 'segment-popup-container' })
             .setLngLat(segmentMidpoint.geometry.coordinates as LngLatLike)
-            .setHTML(`<div class="segment-label" style="transform: rotate(${angle}deg);">${segmentDistanceNM.toFixed(1)} nm<br>Mag: ${magneticBearing.toFixed(1)}°</div>`)
+            .setHTML(`<div class="segment-label" style="transform: rotate(${angle}deg);"> ${segmentDistanceNM.toFixed(1)} nm<br>Mag: ${magneticBearing.toFixed(1)}°</div>`)
             .addTo(map.current!);
             segmentPopups.current.push(segmentPopup);
         }
@@ -293,14 +332,19 @@ function Map({ tiffBlob, onMapLoad, isMeasuring, setIsMeasuring, tiffOpacity, se
             const finalLine = turf.lineString(linePoints.current as turf.helpers.Position[]);
             const totalDistance = turf.length(finalLine, { units: 'nauticalmiles' });
             const lastPoint = linePoints.current[linePoints.current.length - 1];
-            const secondLastPoint = linePoints.current[linePoints.current.length - 2];
-            const finalTrueBearing = turf.bearing(secondLastPoint, lastPoint);
-            const finalMagneticBearing = (finalTrueBearing + magneticDeclination.current + 360) % 360;
+            // If there's only one segment, the bearing might be undefined without a secondLastPoint
+            const secondLastPoint = linePoints.current.length > 1 ? linePoints.current[linePoints.current.length - 2] : null;
+            let finalMagneticBearing = 0;
+            if (secondLastPoint) {
+                const finalTrueBearing = turf.bearing(secondLastPoint, lastPoint);
+                finalMagneticBearing = (finalTrueBearing + magneticDeclination.current + 360) % 360;
+            }
+
             const finalCoords = linePoints.current[linePoints.current.length - 1];
             if (tempPopup.current) { tempPopup.current.remove(); tempPopup.current = null; }
             new Popup({ closeButton: false, anchor: 'bottom', className: 'final-distance-popup' })
               .setLngLat(finalCoords)
-              .setHTML(`<strong>Total Distance:</strong><br>${totalDistance.toFixed(1)} nm`)
+              .setHTML(`<strong>Distância Total:</strong><br>${totalDistance.toFixed(1)} nm`)
               .addTo(map.current!);
         }
         setIsMeasuring(false);
