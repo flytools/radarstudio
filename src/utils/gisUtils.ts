@@ -32,7 +32,7 @@ export const convertToVTX = (coord: number, type: 'lat' | 'lon'): string => {
     let hemisphere;
     if (type === 'lat') {
         hemisphere = coord >= 0 ? 'N' : 'S';
-    } else { // lon
+    } else {
         hemisphere = coord >= 0 ? 'E' : 'W';
     }
     const padded_degrees = degrees.toString().padStart(3, '0');
@@ -65,35 +65,44 @@ export const dmsToDecimal = (dms: string): number | null => {
     const regex = /([NSEW])(\d{3})\.(\d{2})\.(\d{2})\.(\d{3})/;
     const match = dms.match(regex);
     if (!match) return null;
-
-    const hemisphere = match[1];
-    const degrees = parseInt(match[2], 10);
-    const minutes = parseInt(match[3], 10);
-    const seconds = parseInt(match[4], 10);
-    const milliseconds = parseInt(match[5], 10);
-
-    let decimal = degrees + (minutes / 60) + (seconds / 3600) + (milliseconds / 3600000);
-
+    const [, hemisphere, degrees, minutes, seconds, milliseconds] = match;
+    let decimal = parseInt(degrees, 10) + parseInt(minutes, 10) / 60 + parseInt(seconds, 10) / 3600 + parseInt(milliseconds, 10) / 3600000;
     if (hemisphere === 'S' || hemisphere === 'W') {
         decimal *= -1;
     }
-
     return decimal;
 };
 
 export const dmsToDecimalV2 = (dms: string): number | null => {
-    const parts = dms.substring(1).split('.').map(part => parseInt(part, 10));
     const hemisphere = dms.charAt(0);
-
+    const parts = dms.substring(1).split('.').map(part => parseInt(part, 10));
     if (parts.some(isNaN)) return null;
-
     let decimal = 0;
-    if (parts.length >= 3) { // Graus, Minutos, Segundos
+    if (parts.length >= 3) {
         decimal = parts[0] + parts[1] / 60 + parts[2] / 3600;
     }
-    if (parts.length === 4) { // Inclui milissegundos
+    if (parts.length === 4) {
         decimal += parts[3] / 3600000;
     }
+    if (hemisphere === 'S' || hemisphere === 'W') {
+        decimal *= -1;
+    }
+    return decimal;
+};
+
+// Nova função para o formato S003 22.47 ou W038 51.06
+export const dmsToDecimalV3 = (dms: string): number | null => {
+    const hemisphere = dms.charAt(0);
+    const parts = dms.substring(1).trim().split(' ');
+
+    if (parts.length !== 2) return null;
+
+    const degrees = parseInt(parts[0], 10);
+    const decimalMinutes = parseFloat(parts[1]);
+
+    if (isNaN(degrees) || isNaN(decimalMinutes)) return null;
+
+    let decimal = degrees + decimalMinutes / 60;
 
     if (hemisphere === 'S' || hemisphere === 'W') {
         decimal *= -1;

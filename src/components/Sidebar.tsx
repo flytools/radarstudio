@@ -522,7 +522,7 @@ const Sidebar = ({ view, onFileSelect, onOpacityChange, activeTab, setActiveTab,
           </div>
         );
       case 'Output':
-        return <OutputDisplay output={exportOutput} onOutputChange={onOutputChange} />;
+        return <OutputDisplay output={exportOutput} onOutputChange={onExportOutputChange} />;
       case 'Options':
         if (selectedFeature) {
           return <FeatureEditor feature={selectedFeature} onSave={onFeatureUpdate} onDelete={onDeleteFeature} />;
