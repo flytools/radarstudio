@@ -14,9 +14,6 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
   
   // Estados de propriedades 'geo'
   const [colorAttribute, setColorAttribute] = React.useState(feature.properties?.['color-attribute'] || '');
-  const [dashInterval, setDashInterval] = React.useState(feature.properties?.['dash-interval'] || 0);
-  const [prefix, setPrefix] = React.useState(feature.properties?.prefix || '');
-  const [useNameAsPrefix, setUseNameAsPrefix] = React.useState(feature.properties?.['use-name-as-prefix'] || false);
   
   // Estados de propriedades 'tfl'
   const [polygonType, setPolygonType] = React.useState(feature.properties?.['polygon-type'] || 'STATIC');
@@ -34,7 +31,6 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
   const [installationType, setInstallationType] = useState(feature.properties?.['installation-type'] || '0');
 
   // Estados de propriedades 'elev'
-  const [elevDescription, setElevDescription] = useState(feature.properties?.description || '');
   const [elevElevation, setElevElevation] = useState(feature.properties?.elevation || 0);
   const [elevText, setElevText] = useState(feature.properties?.text || '');
 
@@ -87,9 +83,6 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
         setName(feature.properties.name || '');
         setType(feature.properties.type || 'general');
         setColorAttribute(feature.properties['color-attribute'] || '');
-        setDashInterval(feature.properties['dash-interval'] || 0);
-        setPrefix(feature.properties.prefix || '');
-        setUseNameAsPrefix(feature.properties['use-name-as-prefix'] || false);
         setPolygonType(feature.properties['polygon-type'] || 'STATIC');
         setPolygonTypeValue(feature.properties['polygon-type-value'] || '');
         setFillColor(feature.properties['fill-color'] || '#000000');
@@ -101,7 +94,6 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
         setAirfieldName(feature.properties['airfield-name'] || '');
         setHideTag(feature.properties['hide-tag'] || false);
         setInstallationType(feature.properties['installation-type'] || '0');
-        setElevDescription(feature.properties.description || '');
         setElevElevation(feature.properties.elevation || 0);
         setElevText(feature.properties.text || '');
         setFixType(feature.properties['fix-type'] || '0');
@@ -139,13 +131,13 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
     };
 
     if (type === 'geo') {
-        Object.assign(newProperties, { 'color-attribute': colorAttribute, 'dash-interval': dashInterval, prefix, 'use-name-as-prefix': useNameAsPrefix });
+        Object.assign(newProperties, { 'color-attribute': colorAttribute });
     } else if (type === 'tfl') {
         Object.assign(newProperties, { 'polygon-type': polygonType, 'polygon-type-value': polygonTypeValue, 'fill-color': fillColor, 'stroke-width': strokeWidth, 'stroke-color': strokeColor, 'fill-color-clear': fillColorClear });
     } else if (type === 'apt') {
         Object.assign(newProperties, { elevation: aptElevation, 'transition-altitude': transitionAltitude, 'airfield-name': airfieldName, 'hide-tag': hideTag, 'installation-type': installationType });
     } else if (type === 'elev') {
-        Object.assign(newProperties, { description: elevDescription, elevation: elevElevation, text: elevText });
+        Object.assign(newProperties, { elevation: elevElevation, text: elevText });
     } else if (type === 'fix') {
         Object.assign(newProperties, { 'fix-type': fixType, 'fix-is-boundary': fixIsBoundary });
     } else if (type === 'ndb') {
@@ -242,290 +234,19 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
         <input id="feature-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
       </div>
 
-      {isPoint && type === 'apt' && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label htmlFor="apt-elevation" className="block font-semibold text-neutral-100 mb-2">Elevation</label>
-                <input id="apt-elevation" type="number" value={aptElevation} onChange={(e) => setAptElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label htmlFor="transition-altitude" className="block font-semibold text-neutral-100 mb-2">Transiction altitude</label>
-                <input id="transition-altitude" type="number" value={transitionAltitude} onChange={(e) => setTransitionAltitude(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label htmlFor="airfield-name" className="block font-semibold text-neutral-100 mb-2">Airfield name</label>
-                <input id="airfield-name" type="text" value={airfieldName} onChange={(e) => setAirfieldName(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div className="flex items-center gap-2">
-                <input id="hide-tag" type="checkbox" checked={hideTag} onChange={(e) => setHideTag(e.target.checked)} className="form-checkbox h-5 w-5 rounded bg-neutral-800 text-amber-500 border-neutral-600 focus:ring-amber-500"/>
-                <label htmlFor="hide-tag" className="text-neutral-100">Hide tag</label>
-            </div>
-            <div>
-                <label htmlFor="installation-type" className="block font-semibold text-neutral-100 mb-2">Type of installation</label>
-                <select id="installation-type" value={installationType} onChange={(e) => setInstallationType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-                    <option value="0">0=Airport</option>
-                    <option value="1">1=Helipad</option>
-                    <option value="2">2=Military</option>
-                    <option value="3">3=Private</option>
-                    <option value="4">4=Uncontrolled</option>
-                </select>
-            </div>
-        </div>
-      )}
-
-      {isPoint && type === 'elev' && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label htmlFor="elev-description" className="block font-semibold text-neutral-100 mb-2">Description</label>
-                <input id="elev-description" type="text" value={elevDescription} onChange={(e) => setElevDescription(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label htmlFor="elev-elevation" className="block font-semibold text-neutral-100 mb-2">Elevation</label>
-                <input id="elev-elevation" type="number" value={elevElevation} onChange={(e) => setElevElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label htmlFor="elev-text" className="block font-semibold text-neutral-100 mb-2">Text</label>
-                <input id="elev-text" type="text" value={elevText} onChange={(e) => setElevText(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-        </div>
-      )}
-
-      {isPoint && type === 'fix' && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label htmlFor="fix-type" className="block font-semibold text-neutral-100 mb-2">Fix Type</label>
-                <select id="fix-type" value={fixType} onChange={(e) => setFixType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-                    <option value="0">0 = Enroute</option>
-                    <option value="1">1 = Terminal</option>
-                    <option value="2">2 = Both</option>
-                    <option value="3">3 = Hidden</option>
-                </select>
-            </div>
-            <div>
-                <label htmlFor="fix-is-boundary" className="block font-semibold text-neutral-100 mb-2">Fix is boundary</label>
-                <select id="fix-is-boundary" value={fixIsBoundary} onChange={(e) => setFixIsBoundary(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-                    <option value="0">0 = OFF</option>
-                    <option value="1">1 = ON</option>
-                </select>
-            </div>
-        </div>
-      )}
-
-      {isPoint && type === 'ndb' && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label htmlFor="ndb-frequency" className="block font-semibold text-neutral-100 mb-2">Frequency</label>
-                <input id="ndb-frequency" type="number" step="0.1" value={ndbFrequency} onChange={(e) => setNdbFrequency(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label htmlFor="ndb-visibility" className="block font-semibold text-neutral-100 mb-2">Visibility</label>
-                <select id="ndb-visibility" value={ndbVisibility} onChange={(e) => setNdbVisibility(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-                    <option value="0">0 = Show</option>
-                    <option value="1">1 = Hide</option>
-                </select>
-            </div>
-        </div>
-      )}
-
-      {isPoint && type === 'vor' && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label htmlFor="vor-frequency" className="block font-semibold text-neutral-100 mb-2">Frequency</label>
-                <input id="vor-frequency" type="number" step="0.01" value={vorFrequency} onChange={(e) => setVorFrequency(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label htmlFor="vor-visibility" className="block font-semibold text-neutral-100 mb-2">Visibility</label>
-                <select id="vor-visibility" value={vorVisibility} onChange={(e) => setVorVisibility(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-                    <option value="0">0 = Show</option>
-                    <option value="1">1 = Hide</option>
-                </select>
-            </div>
-            <div>
-                <label htmlFor="vor-type" className="block font-semibold text-neutral-100 mb-2">VOR Type</label>
-                <select id="vor-type" value={vorType} onChange={(e) => setVorType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-                    <option value="0">0 = VOR</option>
-                    <option value="1">1 = VORDME</option>
-                    <option value="2">2 = VORTACAN</option>
-                    <option value="3">3 = TACAN</option>
-                    <option value="4">4 = DME</option>
-                </select>
-            </div>
-            <div>
-                <label htmlFor="tacan-channel" className="block font-semibold text-neutral-100 mb-2">TACAN Channel Info</label>
-                <input id="tacan-channel" type="text" value={tacanChannel} onChange={(e) => setTacanChannel(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-        </div>
-      )}
-      
-      {isPoint && type === 'gts' && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label htmlFor="gts-icao" className="block font-semibold text-neutral-100 mb-2">Airport ICAO</label>
-                <input id="gts-icao" type="text" value={gtsAirportIcao} onChange={(e) => setGtsAirportIcao(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label htmlFor="gts-gate-type" className="block font-semibold text-neutral-100 mb-2">Gate type</label>
-                <select id="gts-gate-type" value={gateType} onChange={(e) => setGateType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-                    <option value="L">L = Light</option>
-                    <option value="M">M = Medium</option>
-                    <option value="H">H = Heavy</option>
-                    <option value="S">S = Super</option>
-                    <option value="G">G = General Aviation</option>
-                </select>
-            </div>
-        </div>
-      )}
-
-      {isPoint && type === 'txi' && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label htmlFor="txi-icao" className="block font-semibold text-neutral-100 mb-2">Airport ICAO</label>
-                <input id="txi-icao" type="text" value={txiAirportIcao} onChange={(e) => setTxiAirportIcao(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-        </div>
-      )}
-      
-      {isPoint && type === 'vfi' && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label htmlFor="vfi-altitude" className="block font-semibold text-neutral-100 mb-2">Altitude</label>
-                <input id="vfi-altitude" type="number" value={vfiAltitude} onChange={(e) => setVfiAltitude(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label htmlFor="vfi-fix-type" className="block font-semibold text-neutral-100 mb-2">Fix type</label>
-                <select id="vfi-fix-type" value={vfiFixType} onChange={(e) => setVfiFixType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-                    <option value="0">0 = VFR mandatory</option>
-                    <option value="1">1 = VFR</option>
-                    <option value="2">2 = VFR HELI</option>
-                    <option value="3">3 = VFR AREA</option>
-                </select>
-            </div>
-        </div>
-      )}
-
-      {isLine && type === 'rwy' && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label className="block font-semibold text-neutral-100 mb-2">Primary Runway Number</label>
-                <input type="text" value={primaryRunwayNumber} onChange={(e) => setPrimaryRunwayNumber(e.target.value)} placeholder="10R" className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label className="block font-semibold text-neutral-100 mb-2">Opposite Runway Number</label>
-                <input type="text" value={oppositeRunwayNumber} onChange={(e) => setOppositeRunwayNumber(e.target.value)} placeholder="28L" className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label className="block font-semibold text-neutral-100 mb-2">Primary Runway Elevation</label>
-                <input type="number" value={primaryRunwayElevation} onChange={(e) => setPrimaryRunwayElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label className="block font-semibold text-neutral-100 mb-2">Opposite Runway Elevation</label>
-                <input type="number" value={oppositeRunwayElevation} onChange={(e) => setOppositeRunwayElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label className="block font-semibold text-neutral-100 mb-2">Primary Runway Course</label>
-                <input type="number" value={primaryRunwayCourse} onChange={(e) => setPrimaryRunwayCourse(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label className="block font-semibold text-neutral-100 mb-2">Opposite Runway Course</label>
-                <input type="number" value={oppositeRunwayCourse} onChange={(e) => setOppositeRunwayCourse(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-        </div>
-      )}
-
-      {isPoint && type === 'airspace' && (
-         <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-             <div>
-                <label className="block font-semibold text-neutral-100 mb-2">Font Size</label>
-                <input type="number" value={airspaceFontSize} onChange={(e) => setAirspaceFontSize(parseInt(e.target.value, 10) || 15)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-         </div>
-      )}
-
-      {isPoint && type === 'mva' && (
-         <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label className="block font-semibold text-neutral-100 mb-2">Description</label>
-                <input type="text" value={mvaDescription} onChange={(e) => setMvaDescription(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-            <div>
-                <label className="block font-semibold text-neutral-100 mb-2">Font Size</label>
-                <input type="number" value={mvaFontSize} onChange={(e) => setMvaFontSize(parseInt(e.target.value, 10) || 15)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-         </div>
-      )}
-      
-      {type === 'geo' && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label htmlFor="color-attribute" className="block font-semibold text-neutral-100 mb-2">Color Attribute</label>
-                <select id="color-attribute" value={colorAttribute} onChange={(e) => setColorAttribute(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-                <option value="">""</option>
-                <option>APRON</option> <option>BUILDING</option> <option>COAST</option> <option>DANGER</option> <option>PIER</option> <option>PROHIBIT</option> <option>RESTRICT</option> <option>RUNWAY</option> <option>STOPBAR</option> <option>TEXI_CENTER</option> <option>TAXIWAY</option>
-                </select>
-            </div>
-
-            <div>
-                <label htmlFor="dash-interval" className="block font-semibold text-neutral-100 mb-2">Dash Interval</label>
-                <input id="dash-interval" type="number" value={dashInterval} onChange={(e) => setDashInterval(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-
-            <div>
-                <label htmlFor="prefix" className="block font-semibold text-neutral-100 mb-2">Prefix</label>
-                <input id="prefix" type="text" value={prefix} onChange={(e) => setPrefix(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-
-            <div className="flex items-center gap-2">
-                <input id="use-name-as-prefix" type="checkbox" checked={useNameAsPrefix} onChange={(e) => setUseNameAsPrefix(e.target.checked)} className="form-checkbox h-5 w-5 rounded bg-neutral-800 text-amber-500 border-neutral-600 focus:ring-amber-500"/>
-                <label htmlFor="use-name-as-prefix" className="text-neutral-100">Use name as prefix</label>
-            </div>
-        </div>
-      )}
-
-      {type === 'tfl' && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-            <div>
-                <label htmlFor="polygon-type" className="block font-semibold text-neutral-100 mb-2">Polygon Type</label>
-                <select id="polygon-type" value={polygonType} onChange={(e) => setPolygonType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-                    <option value="">""</option>
-                    <option value="STATIC">STATIC</option>
-                    <option value="DYNAMIC">DYNAMIC</option>
-                </select>
-            </div>
-
-            {polygonType === 'DYNAMIC' && (
-                <div>
-                    <label htmlFor="polygon-type-value" className="block font-semibold text-neutral-100 mb-2">Polygon Type Value</label>
-                    <input id="polygon-type-value" type="text" value={polygonTypeValue} onChange={(e) => setPolygonTypeValue(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-                </div>
-            )}
-
-            <div>
-                <label htmlFor="fill-color" className="block font-semibold text-neutral-100 mb-2">Fill Color</label>
-                <div className="flex items-center gap-2">
-                    <input id="fill-color-picker" type="color" value={fillColor} onChange={(e) => setFillColor(e.target.value)} className="w-1/4 h-10 p-1 rounded-md bg-neutral-800 cursor-pointer"/>
-                    <input id="fill-color-text" type="text" value={fillColor} onChange={(e) => setFillColor(e.target.value)} className="w-3/4 p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-                </div>
-            </div>
-
-            <div>
-                <label htmlFor="stroke-width" className="block font-semibold text-neutral-100 mb-2">Stroke Width</label>
-                <input id="stroke-width" type="number" value={strokeWidth} onChange={(e) => setStrokeWidth(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-            </div>
-
-            <div>
-                <label htmlFor="stroke-color" className="block font-semibold text-neutral-100 mb-2">Stroke Color</label>
-                <div className="flex items-center gap-2">
-                    <input id="stroke-color-picker" type="color" value={strokeColor} onChange={(e) => setStrokeColor(e.target.value)} className="w-1/4 h-10 p-1 rounded-md bg-neutral-800 cursor-pointer"/>
-                    <input id="stroke-color-text" type="text" value={strokeColor} onChange={(e) => setStrokeColor(e.target.value)} className="w-3/4 p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-                </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-                <input id="fill-color-clear" type="checkbox" checked={fillColorClear} onChange={(e) => setFillColorClear(e.target.checked)} className="form-checkbox h-5 w-5 rounded bg-neutral-800 text-amber-500 border-neutral-600 focus:ring-amber-500"/>
-                <label htmlFor="fill-color-clear" className="text-neutral-100">Fill Color Clear</label>
-            </div>
-        </div>
-      )}
+      {isPoint && type === 'apt' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="apt-elevation" className="block font-semibold text-neutral-100 mb-2">Elevation</label> <input id="apt-elevation" type="number" value={aptElevation} onChange={(e) => setAptElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label htmlFor="transition-altitude" className="block font-semibold text-neutral-100 mb-2">Transiction altitude</label> <input id="transition-altitude" type="number" value={transitionAltitude} onChange={(e) => setTransitionAltitude(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label htmlFor="airfield-name" className="block font-semibold text-neutral-100 mb-2">Airfield name</label> <input id="airfield-name" type="text" value={airfieldName} onChange={(e) => setAirfieldName(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div className="flex items-center gap-2"> <input id="hide-tag" type="checkbox" checked={hideTag} onChange={(e) => setHideTag(e.target.checked)} className="form-checkbox h-5 w-5 rounded bg-neutral-800 text-amber-500 border-neutral-600 focus:ring-amber-500"/> <label htmlFor="hide-tag" className="text-neutral-100">Hide tag</label> </div> <div> <label htmlFor="installation-type" className="block font-semibold text-neutral-100 mb-2">Type of installation</label> <select id="installation-type" value={installationType} onChange={(e) => setInstallationType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value="0">0=Airport</option> <option value="1">1=Helipad</option> <option value="2">2=Military</option> <option value="3">3=Private</option> <option value="4">4=Uncontrolled</option> </select> </div> </div> )}
+      {isPoint && type === 'elev' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="elev-elevation" className="block font-semibold text-neutral-100 mb-2">Elevation</label> <input id="elev-elevation" type="number" value={elevElevation} onChange={(e) => setElevElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label htmlFor="elev-text" className="block font-semibold text-neutral-100 mb-2">Text</label> <input id="elev-text" type="text" value={elevText} onChange={(e) => setElevText(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> </div> )}
+      {isPoint && type === 'fix' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="fix-type" className="block font-semibold text-neutral-100 mb-2">Fix Type</label> <select id="fix-type" value={fixType} onChange={(e) => setFixType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value="0">0 = Enroute</option> <option value="1">1 = Terminal</option> <option value="2">2 = Both</option> <option value="3">3 = Hidden</option> </select> </div> <div> <label htmlFor="fix-is-boundary" className="block font-semibold text-neutral-100 mb-2">Fix is boundary</label> <select id="fix-is-boundary" value={fixIsBoundary} onChange={(e) => setFixIsBoundary(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value="0">0 = OFF</option> <option value="1">1 = ON</option> </select> </div> </div> )}
+      {isPoint && type === 'ndb' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="ndb-frequency" className="block font-semibold text-neutral-100 mb-2">Frequency</label> <input id="ndb-frequency" type="number" step="0.1" value={ndbFrequency} onChange={(e) => setNdbFrequency(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label htmlFor="ndb-visibility" className="block font-semibold text-neutral-100 mb-2">Visibility</label> <select id="ndb-visibility" value={ndbVisibility} onChange={(e) => setNdbVisibility(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value="0">0 = Show</option> <option value="1">1 = Hide</option> </select> </div> </div> )}
+      {isPoint && type === 'vor' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="vor-frequency" className="block font-semibold text-neutral-100 mb-2">Frequency</label> <input id="vor-frequency" type="number" step="0.01" value={vorFrequency} onChange={(e) => setVorFrequency(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label htmlFor="vor-visibility" className="block font-semibold text-neutral-100 mb-2">Visibility</label> <select id="vor-visibility" value={vorVisibility} onChange={(e) => setVorVisibility(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value="0">0 = Show</option> <option value="1">1 = Hide</option> </select> </div> <div> <label htmlFor="vor-type" className="block font-semibold text-neutral-100 mb-2">VOR Type</label> <select id="vor-type" value={vorType} onChange={(e) => setVorType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value="0">0 = VOR</option> <option value="1">1 = VORDME</option> <option value="2">2 = VORTACAN</option> <option value="3">3 = TACAN</option> <option value="4">4 = DME</option> </select> </div> <div> <label htmlFor="tacan-channel" className="block font-semibold text-neutral-100 mb-2">TACAN Channel Info</label> <input id="tacan-channel" type="text" value={tacanChannel} onChange={(e) => setTacanChannel(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> </div> )}
+      {isPoint && type === 'gts' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="gts-icao" className="block font-semibold text-neutral-100 mb-2">Airport ICAO</label> <input id="gts-icao" type="text" value={gtsAirportIcao} onChange={(e) => setGtsAirportIcao(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label htmlFor="gts-gate-type" className="block font-semibold text-neutral-100 mb-2">Gate type</label> <select id="gts-gate-type" value={gateType} onChange={(e) => setGateType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value="L">L = Light</option> <option value="M">M = Medium</option> <option value="H">H = Heavy</option> <option value="S">S = Super</option> <option value="G">G = General Aviation</option> </select> </div> </div> )}
+      {isPoint && type === 'txi' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="txi-icao" className="block font-semibold text-neutral-100 mb-2">Airport ICAO</label> <input id="txi-icao" type="text" value={txiAirportIcao} onChange={(e) => setTxiAirportIcao(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> </div> )}
+      {isPoint && type === 'vfi' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="vfi-altitude" className="block font-semibold text-neutral-100 mb-2">Altitude</label> <input id="vfi-altitude" type="number" value={vfiAltitude} onChange={(e) => setVfiAltitude(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label htmlFor="vfi-fix-type" className="block font-semibold text-neutral-100 mb-2">Fix type</label> <select id="vfi-fix-type" value={vfiFixType} onChange={(e) => setVfiFixType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value="0">0 = VFR mandatory</option> <option value="1">1 = VFR</option> <option value="2">2 = VFR HELI</option> <option value="3">3 = VFR AREA</option> </select> </div> </div> )}
+      {isLine && type === 'rwy' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label className="block font-semibold text-neutral-100 mb-2">Primary Runway Number</label> <input type="text" value={primaryRunwayNumber} onChange={(e) => setPrimaryRunwayNumber(e.target.value)} placeholder="10R" className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label className="block font-semibold text-neutral-100 mb-2">Opposite Runway Number</label> <input type="text" value={oppositeRunwayNumber} onChange={(e) => setOppositeRunwayNumber(e.target.value)} placeholder="28L" className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label className="block font-semibold text-neutral-100 mb-2">Primary Runway Elevation</label> <input type="number" value={primaryRunwayElevation} onChange={(e) => setPrimaryRunwayElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label className="block font-semibold text-neutral-100 mb-2">Opposite Runway Elevation</label> <input type="number" value={oppositeRunwayElevation} onChange={(e) => setOppositeRunwayElevation(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label className="block font-semibold text-neutral-100 mb-2">Primary Runway Course</label> <input type="number" value={primaryRunwayCourse} onChange={(e) => setPrimaryRunwayCourse(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label className="block font-semibold text-neutral-100 mb-2">Opposite Runway Course</label> <input type="number" value={oppositeRunwayCourse} onChange={(e) => setOppositeRunwayCourse(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> </div> )}
+      {isPoint && type === 'airspace' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label className="block font-semibold text-neutral-100 mb-2">Font Size</label> <input type="number" value={airspaceFontSize} onChange={(e) => setAirspaceFontSize(parseInt(e.target.value, 10) || 15)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> </div> )}
+      {isPoint && type === 'mva' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label className="block font-semibold text-neutral-100 mb-2">Description</label> <input type="text" value={mvaDescription} onChange={(e) => setMvaDescription(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label className="block font-semibold text-neutral-100 mb-2">Font Size</label> <input type="number" value={mvaFontSize} onChange={(e) => setMvaFontSize(parseInt(e.target.value, 10) || 15)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> </div> )}
+      {type === 'geo' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="color-attribute" className="block font-semibold text-neutral-100 mb-2">Color Attribute</label> <select id="color-attribute" value={colorAttribute} onChange={(e) => setColorAttribute(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value=""></option> <option>APRON</option> <option>BUILDING</option> <option>COAST</option> <option>DANGER</option> <option>PIER</option> <option>PROHIBIT</option> <option>RESTRICT</option> <option>RUNWAY</option> <option>STOPBAR</option> <option>TEXI_CENTER</option> <option>TAXIWAY</option> </select> </div> </div> )}
+      {type === 'tfl' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="polygon-type" className="block font-semibold text-neutral-100 mb-2">Polygon Type</label> <select id="polygon-type" value={polygonType} onChange={(e) => setPolygonType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value="STATIC">STATIC</option> <option value="DYNAMIC">DYNAMIC</option> </select> </div> {polygonType === 'DYNAMIC' && ( <div> <label htmlFor="polygon-type-value" className="block font-semibold text-neutral-100 mb-2">Polygon Type Value</label> <input id="polygon-type-value" type="text" value={polygonTypeValue} onChange={(e) => setPolygonTypeValue(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> )} <div> <label htmlFor="fill-color" className="block font-semibold text-neutral-100 mb-2">Fill Color</label> <div className="flex items-center gap-2"> <input id="fill-color-picker" type="color" value={fillColor} onChange={(e) => setFillColor(e.target.value)} className="w-1/4 h-10 p-1 rounded-md bg-neutral-800 cursor-pointer"/> <input id="fill-color-text" type="text" value={fillColor} onChange={(e) => setFillColor(e.target.value)} className="w-3/4 p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> </div> <div> <label htmlFor="stroke-width" className="block font-semibold text-neutral-100 mb-2">Stroke Width</label> <input id="stroke-width" type="number" value={strokeWidth} onChange={(e) => setStrokeWidth(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label htmlFor="stroke-color" className="block font-semibold text-neutral-100 mb-2">Stroke Color</label> <div className="flex items-center gap-2"> <input id="stroke-color-picker" type="color" value={strokeColor} onChange={(e) => setStrokeColor(e.target.value)} className="w-1/4 h-10 p-1 rounded-md bg-neutral-800 cursor-pointer"/> <input id="stroke-color-text" type="text" value={strokeColor} onChange={(e) => setStrokeColor(e.target.value)} className="w-3/4 p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> </div> <div className="flex items-center gap-2"> <input id="fill-color-clear" type="checkbox" checked={fillColorClear} onChange={(e) => setFillColorClear(e.target.checked)} className="form-checkbox h-5 w-5 rounded bg-neutral-800 text-amber-500 border-neutral-600 focus:ring-amber-500"/> <label htmlFor="fill-color-clear" className="text-neutral-100">Fill Color Clear</label> </div> </div> )}
       
       <button 
         onClick={handleSave}

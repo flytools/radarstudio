@@ -11,6 +11,8 @@ type HeaderProps = {
   onClearWorkspace: () => void;
   onShowExportForm: () => void;
   kmlInputRef: React.RefObject<HTMLInputElement>;
+  importInputRef: React.RefObject<HTMLInputElement>;
+  onImportFiles: (files: FileList | null) => void;
 };
 
 const DropdownItem = ({ children, onClick, shortcut }: { children: React.ReactNode, onClick?: () => void, shortcut?: string }) => (
@@ -48,10 +50,26 @@ const Dropdown = ({ title, children }: { title: string, children: React.ReactNod
 };
 
 
-function Header({ onShowUploader, onProjectionChange, activeProjection, onToggleFullscreen, isFullScreen, onKmlFileSelect, onClearWorkspace, onShowExportForm, kmlInputRef }: HeaderProps) {
+function Header({ 
+  onShowUploader, 
+  onProjectionChange, 
+  activeProjection, 
+  onToggleFullscreen, 
+  isFullScreen, 
+  onKmlFileSelect, 
+  onClearWorkspace, 
+  onShowExportForm, 
+  kmlInputRef,
+  importInputRef,
+  onImportFiles
+}: HeaderProps) {
   
   const handleKmlFileButtonClick = () => {
     kmlInputRef.current?.click();
+  };
+
+  const handleImportButtonClick = () => {
+    importInputRef.current?.click();
   };
   
   const handleKmlFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -61,10 +79,20 @@ function Header({ onShowUploader, onProjectionChange, activeProjection, onToggle
     }
   };
 
+  const handleImportFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      onImportFiles(e.target.files);
+      e.target.value = '';
+    }
+  };
+
+  const fileExtensions = ".ap,.apt,.airspace,.awh,.awl,.elev,.fix,.geo,.gts,.hold,.mva,.ndb,.rw,.rwy,.sid,.str,.tfl,.txi,.vfi,.vor,.vrt,.artcc,.acchigh,.acclow";
+
   return (
     <header className="flex h-14 items-center justify-between bg-neutral-900 text-white px-4 shadow-md shrink-0 z-10">
       <nav className="flex items-center gap-2">
         <Dropdown title="DATA">
+          <DropdownItem onClick={handleImportButtonClick} shortcut="Ctrl+I">Import</DropdownItem>
           <DropdownItem onClick={handleKmlFileButtonClick} shortcut="Ctrl+K">Open KML file</DropdownItem>
           <DropdownItem onClick={onShowUploader} shortcut="Ctrl+B">Open .tif image</DropdownItem>
           <DropdownItem onClick={onShowExportForm} shortcut="Ctrl+E">Export</DropdownItem>
@@ -112,6 +140,14 @@ function Header({ onShowUploader, onProjectionChange, activeProjection, onToggle
         ref={kmlInputRef} 
         onChange={handleKmlFileChange} 
         accept=".kml"
+        style={{ display: 'none' }} 
+      />
+      <input 
+        type="file" 
+        ref={importInputRef} 
+        onChange={handleImportFileChange} 
+        accept={fileExtensions}
+        multiple
         style={{ display: 'none' }} 
       />
     </header>
