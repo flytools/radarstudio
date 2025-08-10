@@ -356,6 +356,131 @@ function App() {
   const handleImportFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return;
     let newFeatures: GeoJSON.Feature[] = [];
+    
+    // Helper function to find coordinates of a point feature by name
+    const findPointCoordinatesByName = (name: string): [number, number] | null => {
+      const allCurrentFeatures = draw?.getAll().features || kmlGeoJson?.features || [];
+      const foundPoint = allCurrentFeatures.find(
+        (f) => f.properties?.name === name && f.geometry.type === 'Point'
+      );
+      return foundPoint?.geometry.type === 'Point' ? (foundPoint.geometry.coordinates as [number, number]) : null;
+    };
+
+    // Helper to resolve coordinates for SID files
+    const resolveSidCoordinates = (latInput: string, lonInput: string, existingFeatures: GeoJSON.Feature[]): [number, number] | null => {
+        const isLatWord = /^[a-zA-Z]{3}$/.test(latInput) || /^[a-zA-Z]{5}$/.test(latInput);
+        const isLonWord = /^[a-zA-Z]{3}$/.test(lonInput) || /^[a-zA-Z]{5}$/.test(lonInput);
+
+        let resolvedLat: number | null = null;
+        let resolvedLon: number | null = null;
+
+        // Try to resolve as word first
+        if (isLatWord && isLonWord) {
+            if (latInput !== lonInput) {
+                console.warn(`Inconsistência em linha SID: latitude e longitude são palavras diferentes ('${latInput}', '${lonInput}') mas deveriam ser o mesmo ponto. Pulando.`);
+                return null;
+            }
+            const coords = existingFeatures.find(f => f.properties?.name === latInput && f.geometry.type === 'Point')?.geometry as GeoJSON.Point;
+            if (coords) {
+                resolvedLon = coords.coordinates[0];
+                resolvedLat = coords.coordinates[1];
+            } else {
+                console.warn(`Ponto de referência '${latInput}' não encontrado.`);
+                return null;
+            }
+        } else if (isLatWord) {
+            const coords = existingFeatures.find(f => f.properties?.name === latInput && f.geometry.type === 'Point')?.geometry as GeoJSON.Point;
+            if (coords) {
+                resolvedLon = coords.coordinates[0];
+                resolvedLat = coords.coordinates[1];
+            } else {
+                console.warn(`Ponto de referência '${latInput}' não encontrado.`);
+                return null;
+            }
+        } else if (isLonWord) {
+            const coords = existingFeatures.find(f => f.properties?.name === lonInput && f.geometry.type === 'Point')?.geometry as GeoJSON.Point;
+            if (coords) {
+                resolvedLon = coords.coordinates[0];
+                resolvedLat = coords.coordinates[1];
+            } else {
+                console.warn(`Ponto de referência '${lonInput}' não encontrado.`);
+                return null;
+            }
+        }
+
+        // If not resolved as a word, try to parse as DMS
+        // Only attempt parsing if not already resolved and not a word that failed lookup
+        if (resolvedLat === null && !isLatWord) {
+            resolvedLat = dmsToDecimal(latInput);
+        }
+        if (resolvedLon === null && !isLonWord) {
+            resolvedLon = dmsToDecimal(lonInput);
+        }
+
+        if (resolvedLat === null || resolvedLon === null) {
+            return null;
+        }
+        return [resolvedLon, resolvedLat];
+    };
+
+    // Helper to resolve coordinates for STR files
+    const resolveStrCoordinates = (latInput: string, lonInput: string, existingFeatures: GeoJSON.Feature[]): [number, number] | null => {
+        const isLatWord = /^[a-zA-Z]{3}$/.test(latInput) || /^[a-zA-Z]{5}$/.test(latInput);
+        const isLonWord = /^[a-zA-Z]{3}$/.test(lonInput) || /^[a-zA-Z]{5}$/.test(lonInput);
+
+        let resolvedLat: number | null = null;
+        let resolvedLon: number | null = null;
+
+        // Try to resolve as word first
+        if (isLatWord && isLonWord) {
+            if (latInput !== lonInput) {
+                console.warn(`Inconsistência em linha STR: latitude e longitude são palavras diferentes ('${latInput}', '${lonInput}') mas deveriam ser o mesmo ponto. Pulando.`);
+                return null;
+            }
+            const coords = existingFeatures.find(f => f.properties?.name === latInput && f.geometry.type === 'Point')?.geometry as GeoJSON.Point;
+            if (coords) {
+                resolvedLon = coords.coordinates[0];
+                resolvedLat = coords.coordinates[1];
+            } else {
+                console.warn(`Ponto de referência '${latInput}' não encontrado.`);
+                return null;
+            }
+        } else if (isLatWord) {
+            const coords = existingFeatures.find(f => f.properties?.name === latInput && f.geometry.type === 'Point')?.geometry as GeoJSON.Point;
+            if (coords) {
+                resolvedLon = coords.coordinates[0];
+                resolvedLat = coords.coordinates[1];
+            } else {
+                console.warn(`Ponto de referência '${latInput}' não encontrado.`);
+                return null;
+            }
+        } else if (isLonWord) {
+            const coords = existingFeatures.find(f => f.properties?.name === lonInput && f.geometry.type === 'Point')?.geometry as GeoJSON.Point;
+            if (coords) {
+                resolvedLon = coords.coordinates[0];
+                resolvedLat = coords.coordinates[1];
+            } else {
+                console.warn(`Ponto de referência '${lonInput}' não encontrado.`);
+                return null;
+            }
+        }
+
+        // If not resolved as a word, try to parse as DMS
+        // Only attempt parsing if not already resolved and not a word that failed lookup
+        if (resolvedLat === null && !isLatWord) {
+            resolvedLat = dmsToDecimal(latInput);
+        }
+        if (resolvedLon === null && !isLonWord) {
+            resolvedLon = dmsToDecimal(lonInput);
+        }
+
+        if (resolvedLat === null || resolvedLon === null) {
+            return null;
+        }
+        return [resolvedLon, resolvedLat];
+    };
+
+
     Array.from(files).forEach(file => {
         const reader = new FileReader();
         const extension = file.name.split('.').pop()?.toLowerCase();
@@ -364,6 +489,78 @@ function App() {
             const lines = content.split('\n');
             const airspaceLines: { [key: string]: [number, number][] } = {}; // Used for airspace, awl, awh
             const mvaLineSegments: { [key: string]: { coords: [number, number][], description: string, fontSize: number } } = {}; // Dedicated for MVA 'T' lines
+            
+            let currentSidLineCoords: [number, number][] = [];
+            let currentSidLineInformation: string | null = null;
+            let currentSidLineName: string | null = null; // To store the name from the point feature for the line
+
+            let currentStrLineCoords: [number, number][] = [];
+            let currentStrLineInformation: string | null = null;
+            let currentStrLineName: string | null = null; // To store the name from the point feature for the line
+
+            const finalizeSidLine = () => {
+                if (currentSidLineCoords.length > 1) {
+                    const newId = uuidv4();
+                    newFeatures.push({
+                        type: 'Feature',
+                        id: newId,
+                        geometry: { type: 'LineString', coordinates: currentSidLineCoords },
+                        properties: {
+                            id: newId,
+                            type: 'sid',
+                            name: currentSidLineName || `SID Line ${newId.substring(0, 5)}`,
+                            information: currentSidLineInformation,
+                        }
+                    });
+                } else if (currentSidLineCoords.length === 1 && currentSidLineInformation) {
+                    // Duplicate the single coordinate to form a valid line string if information exists
+                    const newId = uuidv4();
+                    newFeatures.push({
+                        type: 'Feature',
+                        id: newId,
+                        geometry: { type: 'LineString', coordinates: [currentSidLineCoords[0], currentSidLineCoords[0]] },
+                        properties: {
+                            id: newId,
+                            type: 'sid',
+                            name: currentSidLineName || `SID Line ${newId.substring(0, 5)}`,
+                            information: currentSidLineInformation,
+                        }
+                    });
+                }
+                currentSidLineCoords = []; // Always clear after finalizing
+            };
+
+            const finalizeStrLine = () => {
+                if (currentStrLineCoords.length > 1) {
+                    const newId = uuidv4();
+                    newFeatures.push({
+                        type: 'Feature',
+                        id: newId,
+                        geometry: { type: 'LineString', coordinates: currentStrLineCoords },
+                        properties: {
+                            id: newId,
+                            type: 'str',
+                            name: currentStrLineName || `Str Line ${newId.substring(0, 5)}`,
+                            information: currentStrLineInformation,
+                        }
+                    });
+                } else if (currentStrLineCoords.length === 1 && currentStrLineInformation) {
+                    // Duplicate the single coordinate to form a valid line string if information exists
+                    const newId = uuidv4();
+                    newFeatures.push({
+                        type: 'Feature',
+                        id: newId,
+                        geometry: { type: 'LineString', coordinates: [currentStrLineCoords[0], currentStrLineCoords[0]] },
+                        properties: {
+                            id: newId,
+                            type: 'str',
+                            name: currentStrLineName || `Str Line ${newId.substring(0, 5)}`,
+                            information: currentStrLineInformation,
+                        }
+                    });
+                }
+                currentStrLineCoords = []; // Always clear after finalizing
+            };
 
             if (extension === 'ap' || extension === 'apt') {
                 lines.forEach(line => {
@@ -657,6 +854,7 @@ function App() {
             } else if (extension === 'geo') {
                 let currentLineCoords: [number, number][] = [];
                 let currentColorAttribute: string | null = null;
+                let currentFeatureName: string | null = null; // Variable to store the name from comment line
 
                 const finalizeCurrentLine = () => {
                     if (currentLineCoords.length > 1) {
@@ -668,18 +866,32 @@ function App() {
                             properties: {
                                 id: newId,
                                 type: 'geo',
-                                name: `Geo Line ${newId.substring(0, 5)}`,
+                                name: currentFeatureName || `Geo Line ${newId.substring(0, 5)}`, // Use the extracted name
                                 'color-attribute': currentColorAttribute,
                             }
                         });
                     }
+                    currentLineCoords = []; // Reset for next line segment
+                    currentColorAttribute = null; // Reset for next line segment
+                    // Do NOT reset currentFeatureName here, as it may apply to the next segment
                 };
 
                 lines.forEach(line => {
-                    if (!line.trim() || line.startsWith('//')) return;
+                    const trimmedLine = line.trim();
+                    if (!trimmedLine) return; // Ignore empty lines
 
-                    const parts = line.split(';').map(p => p.trim());
-                    if (parts.length < 5) return;
+                    // Check for comment line with name, e.g., //label -> SBR-842
+                    if (trimmedLine.startsWith('//')) {
+                        finalizeCurrentLine(); // Finalize any pending line before starting a new named one
+                        currentFeatureName = trimmedLine.substring(2).trim(); // Capture everything after '//'
+                        return;
+                    }
+
+                    const parts = trimmedLine.split(';').map(p => p.trim());
+                    if (parts.length < 5) {
+                        console.warn(`Skipping malformed GEO line: ${trimmedLine}`);
+                        return;
+                    }
 
                     const [latDMS_A, lonDMS_A, latDMS_B, lonDMS_B, colorAttr] = parts;
                     const latA = dmsToDecimal(latDMS_A);
@@ -689,13 +901,14 @@ function App() {
 
                     if (latA !== null && lonA !== null && latB !== null && lonB !== null) {
                         // Se for a primeira linha da sequência ou se não for contínua
+                        // Também, se o atributo de cor mudar, inicia uma nova linha.
                         if (currentLineCoords.length === 0 ||
                             currentLineCoords[currentLineCoords.length - 1][0] !== lonA ||
                             currentLineCoords[currentLineCoords.length - 1][1] !== latA ||
                             currentColorAttribute !== colorAttr)
                         {
                             finalizeCurrentLine(); // Finaliza a linha anterior, se existir
-                            currentLineCoords = [[lonA, latA]]; // Inicia uma nova linha
+                            currentLineCoords.push([lonA, latA]); // Inicia uma nova linha com o ponto atual
                             currentColorAttribute = colorAttr;
                         }
                         currentLineCoords.push([lonB, latB]);
@@ -805,26 +1018,60 @@ function App() {
                         });
                     }
                 }
-            } else if (extension === 'awl') {
+            } else if (extension === 'awl' || extension === 'awh') {
               lines.forEach(line => {
                     if (!line.trim() || line.startsWith('//')) return;
                     const parts = line.split(';').map(p => p.trim());
                     if (parts.length < 4) return;
-                    const [featureType, name, latDMS, lonDMS] = parts;
-                    const lat = dmsToDecimalV2(latDMS);
-                    const lon = dmsToDecimalV2(lonDMS);
-                    if (lat === null || lon === null) return;
+                    const [featureType, name, latInput, lonInput] = parts; // Renamed latDMS, lonDMS to latInput, lonInput
+
+                    let latitude: number | null = null;
+                    let longitude: number | null = null;
+                    
+                    // Check if latInput is a 3 or 5 letter word
+                    if (/^[a-zA-Z]{3}$/.test(latInput) || /^[a-zA-Z]{5}$/.test(latInput)) {
+                      const coords = findPointCoordinatesByName(latInput);
+                      if (coords) {
+                        longitude = coords[0];
+                        latitude = coords[1];
+                      } else {
+                        console.warn(`Ponto de referência '${latInput}' não encontrado para a linha: ${line}`);
+                        return; // Skip line if reference point not found
+                      }
+                    } else {
+                      latitude = dmsToDecimalV2(latInput);
+                    }
+
+                    // Check if lonInput is a 3 or 5 letter word
+                    if (/^[a-zA-Z]{3}$/.test(lonInput) || /^[a-zA-Z]{5}$/.test(lonInput)) {
+                      const coords = findPointCoordinatesByName(lonInput);
+                      if (coords) {
+                        longitude = coords[0];
+                        latitude = coords[1]; // Assuming if longitude is a word, latitude is also a word and they refer to the same point
+                      } else {
+                        console.warn(`Ponto de referência '${lonInput}' não encontrado para a linha: ${line}`);
+                        return; // Skip line if reference point not found
+                      }
+                    } else {
+                      longitude = dmsToDecimalV2(lonInput);
+                    }
+
+                    if (latitude === null || longitude === null) {
+                      console.warn(`Pulando linha devido a coordenadas inválidas ou não resolvidas: ${line}`);
+                      return;
+                    }
+
                     if (featureType === 'L') {
                         const newId = uuidv4();
                         newFeatures.push({
                             type: 'Feature',
                             id: newId,
-                            geometry: { type: 'Point', coordinates: [lon, lat] },
-                            properties: { id: newId, type: 'awl', name: name }
+                            geometry: { type: 'Point', coordinates: [longitude, latitude] },
+                            properties: { id: newId, type: extension, name: name }
                         });
                     } else if (featureType === 'T') {
                         if (!airspaceLines[name]) airspaceLines[name] = [];
-                        airspaceLines[name].push([lon, lat]);
+                        airspaceLines[name].push([longitude, latitude]);
                     }
                 });
                 for (const name in airspaceLines) {
@@ -834,43 +1081,180 @@ function App() {
                             type: 'Feature',
                             id: newId,
                             geometry: { type: 'LineString', coordinates: airspaceLines[name] },
-                            properties: { id: newId, type: 'awl', name }
+                            properties: { id: newId, type: extension, name }
                         });
                     }
                 }
-            } else if (extension === 'awh') {
-              lines.forEach(line => {
-                    if (!line.trim() || line.startsWith('//')) return;
-                    const parts = line.split(';').map(p => p.trim());
-                    if (parts.length < 4) return;
-                    const [featureType, name, latDMS, lonDMS] = parts;
-                    const lat = dmsToDecimalV2(latDMS);
-                    const lon = dmsToDecimalV2(lonDMS);
-                    if (lat === null || lon === null) return;
-                    if (featureType === 'L') {
+            } else if (extension === 'sid') {
+                var SIDName = null;
+                lines.forEach(line => {
+                    const trimmedLine = line.trim();
+                    if (!trimmedLine || trimmedLine.startsWith('//')) {
+                        finalizeSidLine(); // Finalize any pending line before skipping
+                        //currentSidLineName = null; // Reset name for next segment
+                        currentSidLineInformation = null; // Reset info for next segment
+                        return;
+                    }
+
+                    const parts = trimmedLine.split(';').map(p => p.trim());
+                    
+                    // Check if it's a Point feature line (more than 3 elements)
+                    if (parts.length >= 5) { // Airport Identifier;RUNWAY;NAME;LATITUDE;LONGITUDE;SID TYPE;TRANSICTION;RNAV;
+                        finalizeSidLine(); // Finalize any pending line before adding a new point
+                        const [airportIdentifier, runway, name, latInput, lonInput, sidType, transition, rnavStr] = parts;
+
+                        SIDName = name;
+
+                        const resolvedCoords = resolveSidCoordinates(latInput, lonInput, [...newFeatures, ...(draw?.getAll().features || []), ...(kmlGeoJson?.features || [])]);
+                        if (!resolvedCoords) {
+                            console.warn(`Pulando linha SID (Ponto) devido a coordenadas inválidas ou não resolvidas: ${line}`);
+                            return;
+                        }
+                        const [longitude, latitude] = resolvedCoords;
+                        
+                        const rnav = parseInt(rnavStr, 10) || 0;
+
                         const newId = uuidv4();
                         newFeatures.push({
                             type: 'Feature',
                             id: newId,
-                            geometry: { type: 'Point', coordinates: [lon, lat] },
-                            properties: { id: newId, type: 'awh', name: name }
+                            geometry: { type: 'Point', coordinates: [longitude, latitude] },
+                            properties: {
+                                id: newId,
+                                type: 'sid',
+                                'airport-identifier': airportIdentifier,
+                                runway: runway,
+                                name: name,
+                                'sid-type': sidType,
+                                transition: transition,
+                                rnav: rnav,
+                            }
                         });
-                    } else if (featureType === 'T') {
-                        if (!airspaceLines[name]) airspaceLines[name] = [];
-                        airspaceLines[name].push([lon, lat]);
+                        currentSidLineName = name; // Set the name for subsequent line segments
+                        currentSidLineInformation = null; // Reset information when a new point is encountered
+                    } 
+                    // Check if it's a Line feature line (2 or 3 elements)
+                    else if (parts.length >= 2 && parts.length <= 4) { // LATITUDE;LONGITUDE;Information;
+                        const [latInput, lonInput, information] = parts;
+
+                        const resolvedCoords = resolveSidCoordinates(latInput, lonInput, [...newFeatures, ...(draw?.getAll().features || []), ...(kmlGeoJson?.features || [])]);
+                        if (!resolvedCoords) {
+                            console.warn(`Pulando linha SID (Linha) devido a coordenadas inválidas ou não resolvidas: ${line}`);
+                            return;
+                        }
+                        const [longitude, latitude] = resolvedCoords;
+                        const currentCoord = [longitude, latitude];
+
+                        const hasInformation = information !== undefined && information !== null && information.trim() !== '';
+                        const isBreakInformation = hasInformation && information.trim().toLowerCase() === '<br>';
+
+                        if (hasInformation && !isBreakInformation) {
+                            // Information exists and is not '<br>'.
+                            // Add to current line, finalize, then start new with this coord.
+                            currentSidLineCoords.push(currentCoord);
+                            finalizeSidLine();
+                            currentSidLineCoords.push(currentCoord); // This coord is the start of the new segment
+                            currentSidLineInformation = information; // Set information for the new segment
+                        } else if (isBreakInformation) {
+                            // Information is '<br>'. Finalize current line, start new from scratch.
+                            //currentSidLineCoords.push(currentCoord); // Add to current line before finalizing
+                            finalizeSidLine();
+                            currentSidLineCoords.push(currentCoord); // Start new feature with this coordinate
+                            currentSidLineInformation = null; // Reset information for the new segment
+                        } else {
+                            // No information. Just add to the current segment.
+                            currentSidLineCoords.push(currentCoord);
+                        }
+                    } else {
+                        console.warn(`Pulando linha SID malformada: ${trimmedLine}`);
                     }
                 });
-                for (const name in airspaceLines) {
-                    if (airspaceLines[name].length > 1) {
+                finalizeSidLine(); // Finalize any remaining line segments after the loop
+            } else if (extension === 'str') {
+                var StrName = null;
+                lines.forEach(line => {
+                    const trimmedLine = line.trim();
+                    if (!trimmedLine || trimmedLine.startsWith('//')) {
+                        finalizeStrLine(); // Finalize any pending line before skipping
+                        //currentStrLineName = null; // Reset name for next segment
+                        currentStrLineInformation = null; // Reset info for next segment
+                        return;
+                    }
+
+                    const parts = trimmedLine.split(';').map(p => p.trim());
+                    
+                    // Check if it's a Point feature line (more than 3 elements)
+                    if (parts.length >= 5) { // Airport Identifier;RUNWAY;NAME;LATITUDE;LONGITUDE;Str TYPE;TRANSICTION;RNAV;
+                        finalizeStrLine(); // Finalize any pending line before adding a new point
+                        const [airportIdentifier, runway, name, latInput, lonInput, strType, transition, rnavStr] = parts;
+
+                        StrName = name;
+
+                        const resolvedCoords = resolveStrCoordinates(latInput, lonInput, [...newFeatures, ...(draw?.getAll().features || []), ...(kmlGeoJson?.features || [])]);
+                        if (!resolvedCoords) {
+                            console.warn(`Pulando linha Str (Ponto) devido a coordenadas inválidas ou não resolvidas: ${line}`);
+                            return;
+                        }
+                        const [longitude, latitude] = resolvedCoords;
+                        
+                        const rnav = parseInt(rnavStr, 10) || 0;
+
                         const newId = uuidv4();
                         newFeatures.push({
                             type: 'Feature',
                             id: newId,
-                            geometry: { type: 'LineString', coordinates: airspaceLines[name] },
-                            properties: { id: newId, type: 'awh', name }
+                            geometry: { type: 'Point', coordinates: [longitude, latitude] },
+                            properties: {
+                                id: newId,
+                                type: 'str',
+                                'airport-identifier': airportIdentifier,
+                                runway: runway,
+                                name: name,
+                                'str-type': strType,
+                                transition: transition,
+                                rnav: rnav,
+                            }
                         });
+                        currentStrLineName = name; // Set the name for subsequent line segments
+                        currentStrLineInformation = null; // Reset information when a new point is encountered
+                    } 
+                    // Check if it's a Line feature line (2 or 3 elements)
+                    else if (parts.length >= 2 && parts.length <= 4) { // LATITUDE;LONGITUDE;Information;
+                        const [latInput, lonInput, information] = parts;
+
+                        const resolvedCoords = resolveStrCoordinates(latInput, lonInput, [...newFeatures, ...(draw?.getAll().features || []), ...(kmlGeoJson?.features || [])]);
+                        if (!resolvedCoords) {
+                            console.warn(`Pulando linha Str (Linha) devido a coordenadas inválidas ou não resolvidas: ${line}`);
+                            return;
+                        }
+                        const [longitude, latitude] = resolvedCoords;
+                        const currentCoord = [longitude, latitude];
+
+                        const hasInformation = information !== undefined && information !== null && information.trim() !== '';
+                        const isBreakInformation = hasInformation && information.trim().toLowerCase() === '<br>';
+
+                        if (hasInformation && !isBreakInformation) {
+                            // Information exists and is not '<br>'.
+                            // Add to current line, finalize, then start new with this coord.
+                            currentStrLineCoords.push(currentCoord);
+                            finalizeStrLine();
+                            currentStrLineCoords.push(currentCoord); // This coord is the start of the new segment
+                            currentStrLineInformation = information; // Set information for the new segment
+                        } else if (isBreakInformation) {
+                            // Information is '<br>'. Finalize current line, start new from scratch.
+                            //currentStrLineCoords.push(currentCoord); // Add to current line before finalizing
+                            finalizeStrLine();
+                            currentStrLineCoords.push(currentCoord); // Start new feature with this coordinate
+                            currentStrLineInformation = null; // Reset information for the new segment
+                        } else {
+                            // No information. Just add to the current segment.
+                            currentStrLineCoords.push(currentCoord);
+                        }
+                    } else {
+                        console.warn(`Pulando linha Str malformada: ${trimmedLine}`);
                     }
-                }
+                });
+                finalizeStrLine(); // Finalize any remaining line segments after the loop
             }
 
             if (newFeatures.length > 0) {
