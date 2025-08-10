@@ -24,7 +24,7 @@ function App() {
   const [mapInstance, setMapInstance] = useState<mapboxgl.Map | null>(null);
   const [isMeasuring, setIsMeasuring] = useState(false);
   const [tiffOpacity, setTiffOpacity] = useState(1);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false); // Controlado por App.tsx
   const [mapProjection, setMapProjection] = useState<'mercator' | 'globe'>(initialProjection);
   const [isFullScreen, setIsFullScreen] = useState(false);
   
@@ -305,6 +305,8 @@ function App() {
   };
 
   const handleFileSelected = (file: File) => {
+    // Inicia o carregamento aqui, antes de passar o blob para o Map
+    setIsLoading(true); 
     setTiffBlob(file);
     setSidebarView('uploader');
     setActiveSidebarTab('Input');
@@ -540,12 +542,11 @@ function App() {
                         properties: {
                             id: newId,
                             type: 'str',
-                            name: currentStrLineName || `Str Line ${newId.substring(0, 5)}`,
+                            name: currentStrLineName || `STAR Line ${newId.substring(0, 5)}`,
                             information: currentStrLineInformation,
                         }
                     });
                 } else if (currentStrLineCoords.length === 1 && currentStrLineInformation) {
-                    // Duplicate the single coordinate to form a valid line string if information exists
                     const newId = uuidv4();
                     newFeatures.push({
                         type: 'Feature',
@@ -554,13 +555,14 @@ function App() {
                         properties: {
                             id: newId,
                             type: 'str',
-                            name: currentStrLineName || `Str Line ${newId.substring(0, 5)}`,
+                            name: currentStrLineName || `STAR Line ${newId.substring(0, 5)}`,
                             information: currentStrLineInformation,
                         }
                     });
                 }
                 currentStrLineCoords = []; // Always clear after finalizing
             };
+
 
             if (extension === 'ap' || extension === 'apt') {
                 lines.forEach(line => {
@@ -729,7 +731,7 @@ function App() {
                             id: newId,
                             geometry: { type: 'Point', coordinates: [lon, lat] },
                             properties: {
-                                id: newId, type: 'gts', name: name || 'Gate', 'airport-icao': airportIcao || '', 'gate-type': gateType || 'G'
+                                id: newId, type: 'gts', name: name || 'Gate', 'airport-icao': airportIcao || '', 'gate-type': gateType || 'G',
                             }
                         });
                     }
@@ -749,7 +751,7 @@ function App() {
                             id: newId,
                             geometry: { type: 'Point', coordinates: [lon, lat] },
                             properties: {
-                                id: newId, type: 'txi', name: name || 'Label', 'airport-icao': airportIcao || ''
+                                id: newId, type: 'txi', name: name || 'Label', 'airport-icao': airportIcao || '',
                             }
                         });
                     }
@@ -769,7 +771,7 @@ function App() {
                             id: newId,
                             geometry: { type: 'Point', coordinates: [lon, lat] },
                             properties: {
-                                id: newId, type: 'vfi', name: name || 'VFR Fix', altitude: parseInt(altitude, 10) || 0, 'fix-type': fixType || '0'
+                                id: newId, type: 'vfi', name: name || 'VFR Fix', altitude: parseInt(altitude, 10) || 0, 'fix-type': fixType || '0',
                             }
                         });
                     }
@@ -970,51 +972,35 @@ function App() {
                 });
                 finalizeCurrentPolygon();
             } else if (extension === 'mva') {
-                const mvaLineSegments: { [name: string]: { coords: [number, number][], description: string, fontSize: number } } = {};
-
                 lines.forEach(line => {
                     if (!line.trim() || line.startsWith('//')) return;
                     const parts = line.split(';').map(p => p.trim());
-                    // Espera-se: MVA TYPE;NAME;LATITUDE;LONGITUDE;DESCRIPTION;FONTSIZE;
-                    if (parts.length < 6) { 
-                        return;
-                    }
-                    const [mvaType, name, latDMS, lonDMS, description, fontSizeStr] = parts;
-                    
-                    const latitude = dmsToDecimalV2(latDMS);
-                    const longitude = dmsToDecimalV2(lonDMS);
-                    const fontSize = parseInt(fontSizeStr, 10);
-
-                    if (latitude === null || longitude === null) {
-                        return;
-                    }
-
-                    if (mvaType === 'L') { // Feição de ponto
+                    if (parts.length < 4) return;
+                    const [featureType, name, latDMS, lonDMS, description, fontSize] = parts;
+                    const lat = dmsToDecimalV2(latDMS);
+                    const lon = dmsToDecimalV2(lonDMS);
+                    if (lat === null || lon === null) return;
+                    if (featureType === 'L') {
                         const newId = uuidv4();
                         newFeatures.push({
                             type: 'Feature',
                             id: newId,
-                            geometry: { type: 'Point', coordinates: [longitude, latitude] },
-                            properties: { id: newId, type: 'mva', name: name, description: description, 'font-size': fontSize }
+                            geometry: { type: 'Point', coordinates: [lon, lat] },
+                            properties: { id: newId, type: 'mva', name: name, description: description, 'font-size':fontSize }
                         });
-                    } else if (mvaType === 'T') { // Feição de linha, potencialmente multi-segmentos
-                        if (!mvaLineSegments[name]) {
-                            mvaLineSegments[name] = { coords: [], description: description, fontSize: fontSize };
-                        }
-                        mvaLineSegments[name].coords.push([longitude, latitude]);
+                    } else if (featureType === 'T') {
+                        if (!airspaceLines[name]) airspaceLines[name] = [];
+                        airspaceLines[name].push([lon, lat]);
                     }
                 });
-
-                // Após processar todas as linhas, crie as feições LineString para os tipos 'T'
-                for (const name in mvaLineSegments) {
-                    const lineData = mvaLineSegments[name];
-                    if (lineData.coords.length > 1) {
+                for (const name in airspaceLines) {
+                    if (airspaceLines[name].length > 1) {
                         const newId = uuidv4();
                         newFeatures.push({
                             type: 'Feature',
                             id: newId,
-                            geometry: { type: 'LineString', coordinates: lineData.coords },
-                            properties: { id: newId, type: 'mva', name: name, description: lineData.description, 'font-size': lineData.fontSize }
+                            geometry: { type: 'LineString', coordinates: airspaceLines[name] },
+                            properties: { id: newId, type: 'mva', name }
                         });
                     }
                 }
@@ -1091,7 +1077,7 @@ function App() {
                     const trimmedLine = line.trim();
                     if (!trimmedLine || trimmedLine.startsWith('//')) {
                         finalizeSidLine(); // Finalize any pending line before skipping
-                        //currentSidLineName = null; // Reset name for next segment
+                        currentSidLineName = null; // Reset name for next segment
                         currentSidLineInformation = null; // Reset info for next segment
                         return;
                     }
@@ -1170,13 +1156,12 @@ function App() {
                     }
                 });
                 finalizeSidLine(); // Finalize any remaining line segments after the loop
-            } else if (extension === 'str') {
-                var StrName = null;
+            } else if (extension === 'str') { // STAR file processing
                 lines.forEach(line => {
                     const trimmedLine = line.trim();
                     if (!trimmedLine || trimmedLine.startsWith('//')) {
                         finalizeStrLine(); // Finalize any pending line before skipping
-                        //currentStrLineName = null; // Reset name for next segment
+                        currentStrLineName = null; // Reset name for next segment
                         currentStrLineInformation = null; // Reset info for next segment
                         return;
                     }
@@ -1184,15 +1169,13 @@ function App() {
                     const parts = trimmedLine.split(';').map(p => p.trim());
                     
                     // Check if it's a Point feature line (more than 3 elements)
-                    if (parts.length >= 5) { // Airport Identifier;RUNWAY;NAME;LATITUDE;LONGITUDE;Str TYPE;TRANSICTION;RNAV;
+                    if (parts.length >= 8) { // Airport Identifier;RUNWAY;NAME;LATITUDE;LONGITUDE;STAR TYPE;TRANSICTION;RNAV;
                         finalizeStrLine(); // Finalize any pending line before adding a new point
-                        const [airportIdentifier, runway, name, latInput, lonInput, strType, transition, rnavStr] = parts;
-
-                        StrName = name;
+                        const [airportIdentifier, runway, name, latInput, lonInput, starType, transition, rnavStr] = parts;
 
                         const resolvedCoords = resolveStrCoordinates(latInput, lonInput, [...newFeatures, ...(draw?.getAll().features || []), ...(kmlGeoJson?.features || [])]);
                         if (!resolvedCoords) {
-                            console.warn(`Pulando linha Str (Ponto) devido a coordenadas inválidas ou não resolvidas: ${line}`);
+                            console.warn(`Pulando linha STAR (Ponto) devido a coordenadas inválidas ou não resolvidas: ${line}`);
                             return;
                         }
                         const [longitude, latitude] = resolvedCoords;
@@ -1210,7 +1193,7 @@ function App() {
                                 'airport-identifier': airportIdentifier,
                                 runway: runway,
                                 name: name,
-                                'str-type': strType,
+                                'star-type': starType, // Changed to star-type
                                 transition: transition,
                                 rnav: rnav,
                             }
@@ -1224,7 +1207,7 @@ function App() {
 
                         const resolvedCoords = resolveStrCoordinates(latInput, lonInput, [...newFeatures, ...(draw?.getAll().features || []), ...(kmlGeoJson?.features || [])]);
                         if (!resolvedCoords) {
-                            console.warn(`Pulando linha Str (Linha) devido a coordenadas inválidas ou não resolvidas: ${line}`);
+                            console.warn(`Pulando linha STAR (Linha) devido a coordenadas inválidas ou não resolvidas: ${line}`);
                             return;
                         }
                         const [longitude, latitude] = resolvedCoords;
@@ -1242,7 +1225,7 @@ function App() {
                             currentStrLineInformation = information; // Set information for the new segment
                         } else if (isBreakInformation) {
                             // Information is '<br>'. Finalize current line, start new from scratch.
-                            //currentStrLineCoords.push(currentCoord); // Add to current line before finalizing
+                            currentStrLineCoords.push(currentCoord); // Add to current line before finalizing
                             finalizeStrLine();
                             currentStrLineCoords.push(currentCoord); // Start new feature with this coordinate
                             currentStrLineInformation = null; // Reset information for the new segment
@@ -1251,7 +1234,7 @@ function App() {
                             currentStrLineCoords.push(currentCoord);
                         }
                     } else {
-                        console.warn(`Pulando linha Str malformada: ${trimmedLine}`);
+                        console.warn(`Pulando linha STAR malformada: ${trimmedLine}`);
                     }
                 });
                 finalizeStrLine(); // Finalize any remaining line segments after the loop
@@ -1336,6 +1319,14 @@ function App() {
   return (
     <div className="flex h-screen w-screen flex-col font-sans bg-neutral-100 text-neutral-800">
       <ToastContainer position="bottom-right" autoClose={3000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover theme="dark" />
+      {isLoading && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-75 text-white z-50">
+          <div className="flex flex-col items-center">
+            <Loader2 size={48} className="animate-spin text-amber-500" />
+            <p className="mt-4 text-lg">Loading GeoTIFF...</p>
+          </div>
+        </div>
+      )}
       <Header 
         onShowUploader={showUploader}
         onKmlFileSelect={handleKmlFileSelect}
@@ -1383,7 +1374,7 @@ function App() {
             onMapLoad={setMapInstance}
             isMeasuring={isMeasuring}
             setIsMeasuring={setIsMeasuring}
-            setIsLoading={setIsLoading}
+            setIsLoading={setIsLoading} // Map will still tell App when it's done loading the TIFF
             kmlGeoJson={kmlGeoJson}
             setDraw={setDraw}
           /> 
