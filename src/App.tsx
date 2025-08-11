@@ -15,6 +15,8 @@ import * as turf from '@turf/turf';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { processImportedFiles } from './utils/importProcessor';
 import { generateExportData } from './utils/exportProcessor';
+import { LabelProperties } from './components/LabelGeneratorForm';
+import { useDrawEvents } from './hooks/useDrawEvents';
 
 type GeoJSONFeatureCollection = GeoJSON.FeatureCollection<GeoJSON.Geometry>;
 
@@ -36,10 +38,26 @@ function App() {
   const [drawType, setDrawType] = useState('general');
 
   const [draw, setDraw] = useState<MapboxDraw | null>(null);
+  const [isPickingCoordinate, setIsPickingCoordinate] = useState(false);
+  const [labelCoordinates, setLabelCoordinates] = useState<{ lat: number, lon: number } | null>(null);
+  const [temporaryLabel, setTemporaryLabel] = useState<LabelProperties | null>(null);
 
   const kmlInputRef = useRef<HTMLInputElement>(null);
   const tiffInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+
+  useDrawEvents({
+      draw,
+      drawType,
+      setKmlGeoJson,
+      setSelectedFeature,
+      setActiveSidebarTab,
+      isPickingCoordinate,
+      setLabelCoordinates,
+      setTemporaryLabel,
+      mapInstance,
+  });
 
   const onFeatureSelect = (feature: GeoJSON.Feature | null) => {
     if (!feature) {
@@ -56,43 +74,11 @@ function App() {
     }
     setActiveSidebarTab('Options');
   };
-
-  useEffect(() => {
-    if (mapInstance && draw) {
-      const handleDrawCreate = (e) => {
-        const newFeature = e.features[0];
-        draw.setFeatureProperty(newFeature.id, 'type', drawType);
-        draw.setFeatureProperty(newFeature.id, 'name', `Feature #${newFeature.id.substring(0, 5)}`);
-        const data = draw.getAll();
-        setKmlGeoJson(data as GeoJSONFeatureCollection);
-        setSelectedFeature(newFeature);
-        setActiveSidebarTab('Options');
-      };
-      const handleDrawUpdateOrDelete = () => {
-        const data = draw.getAll();
-        setKmlGeoJson(data as GeoJSONFeatureCollection);
-      };
-      const handleSelectionChange = (e) => {
-        if (e.features.length > 0) {
-            onFeatureSelect(e.features[0] as GeoJSON.Feature);
-        } else {
-            onFeatureSelect(null);
-        }
-      };
-      mapInstance.on('draw.create', handleDrawCreate);
-      mapInstance.on('draw.delete', handleDrawUpdateOrDelete);
-      mapInstance.on('draw.update', handleDrawUpdateOrDelete);
-      mapInstance.on('draw.selectionchange', handleSelectionChange);
-      return () => {
-        if (mapInstance.getStyle()) {
-          mapInstance.off('draw.create', handleDrawCreate);
-          mapInstance.off('draw.delete', handleDrawUpdateOrDelete);
-          mapInstance.off('draw.update', handleDrawUpdateOrDelete);
-          mapInstance.off('draw.selectionchange', handleSelectionChange);
-        }
-      };
-    }
-  }, [mapInstance, draw, drawType]);
+  
+  const onMapLoad = (map: mapboxgl.Map) => {
+    setMapInstance(map);
+    mapRef.current = map;
+  };
 
   const showUploader = () => {
     setSidebarView('uploader');
@@ -102,6 +88,15 @@ function App() {
   const handleShowExportForm = () => {
     setSidebarView('export-form');
     setActiveSidebarTab('Input');
+  };
+  
+  const handleShowLabelGenerator = () => {
+    setSidebarView('label-generator');
+    setActiveSidebarTab('Input');
+    setTemporaryLabel({
+        text: '', size: 1, rotation: 0, arrowLeft: false, arrowRight: false,
+        topLine: false, baseLine: false, latitude: '', longitude: ''
+    });
   };
 
   const handleRemoveTiff = () => {
@@ -276,6 +271,64 @@ function App() {
     setKmlGeoJson(updatedData);
     setSelectedFeature(null);
   };
+  
+  const handleCancelLabel = () => {
+    setSidebarView(null);
+    setTemporaryLabel(null);
+    setIsPickingCoordinate(false);
+  };
+
+  const handleAddLabel = (features: GeoJSON.Feature<GeoJSON.LineString>[]) => {
+    if (!draw || !features || !temporaryLabel) return;
+    
+    const originalText = temporaryLabel.text.toUpperCase().replace(/\//g, '');
+    const numCharacters = originalText.length;
+    
+    const optionalFeatureNames = [];
+    const randomString = (length = 4) => Math.random().toString(36).substring(2, length + 2).toUpperCase();
+
+    if (temporaryLabel.arrowLeft) optionalFeatureNames.push('_LARROW_');
+    if (temporaryLabel.arrowRight) optionalFeatureNames.push('_RARROW_');
+    if (temporaryLabel.topLine) optionalFeatureNames.push('_TLINE_');
+    if (temporaryLabel.baseLine) optionalFeatureNames.push('_BLINE_');
+
+    features.forEach((feature, index) => {
+      const newId = uuidv4();
+      let featureName;
+      let featureType = drawType;
+      
+      if (index < numCharacters) {
+          const currentChar = originalText[index];
+          const uniqueSuffix = randomString();
+          featureName = `${originalText}_${currentChar}_${uniqueSuffix}`;
+      } else {
+          const optionalIndex = index - numCharacters;
+          featureName = originalText+optionalFeatureNames[optionalIndex]+randomString();
+      }
+
+      draw.add({
+        type: 'Feature',
+        id: newId,
+        geometry: feature.geometry,
+        properties: {
+          id: newId,
+          type: featureType,
+          name: featureName
+        }
+      });
+    });
+
+    const updatedData = draw.getAll();
+    setKmlGeoJson(updatedData);
+    
+    handleCancelLabel();
+    toast.success("Texto adicionado ao mapa!");
+  };
+
+  const handleGetCoordinate = () => {
+    setIsPickingCoordinate(true);
+    toast.info("Clique no mapa para capturar a coordenada.");
+  };
 
   const handleDrawPoint = () => draw?.changeMode('draw_point');
   const handleDrawLine = () => draw?.changeMode('draw_line_string');
@@ -345,6 +398,12 @@ function App() {
           exportOutput={exportOutput}
           onExportOutputChange={handleExportOutputChange}
           tiffInputRef={tiffInputRef}
+          onAddLabel={handleAddLabel}
+          onCancelLabel={handleCancelLabel}
+          onGetCoordinate={handleGetCoordinate}
+          labelCoordinates={labelCoordinates}
+          temporaryLabel={temporaryLabel}
+          setTemporaryLabel={setTemporaryLabel}
         />
         <div className="flex-1 relative bg-neutral-200">
           <EditButtons
@@ -355,17 +414,21 @@ function App() {
             onDrawLine={handleDrawLine}
             onDrawPolygon={handleDrawPolygon}
             hasSelection={!!selectedFeature}
+            onShowLabelGenerator={handleShowLabelGenerator}
           />
           <Map 
             tiffBlob={tiffBlob} 
             tiffOpacity={tiffOpacity}
             mapProjection={mapProjection}
-            onMapLoad={setMapInstance}
+            onMapLoad={onMapLoad}
             isMeasuring={isMeasuring}
             setIsMeasuring={setIsMeasuring}
             setIsLoading={setIsLoading}
             kmlGeoJson={kmlGeoJson}
             setDraw={setDraw}
+            temporaryLabel={temporaryLabel}
+            setTemporaryLabel={setTemporaryLabel}
+            onAddLabel={handleAddLabel}
           /> 
         </div>
         <Toolbar 

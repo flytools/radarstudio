@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import GeoTiffUploader from './GeoTiffUploader';
 import ExportForm from './ExportForm';
+import LabelGeneratorForm from './LabelGeneratorForm';
 import { UploadCloud, Settings, Terminal, Trash2, Clipboard, Maximize, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import CodeMirror from '@uiw/react-codemirror';
 import { okaidia } from '@uiw/codemirror-theme-okaidia';
 import { EditorView } from "@codemirror/view";
+import { LabelProperties } from '../App';
 
 const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature, onSave: (feature: GeoJSON.Feature) => void, onDelete: () => void }) => {
   // Estados de propriedades gerais
@@ -74,27 +76,6 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
   const [mvaDescription, setMvaDescription] = useState(feature.properties?.description || '');
   const [mvaFontSize, setMvaFontSize] = useState(feature.properties?.['font-size'] || 15);
 
-  // Estados para 'sid' (Point)
-  const [sidAirportIdentifier, setSidAirportIdentifier] = useState(feature.properties?.['airport-identifier'] || '');
-  const [sidRunway, setSidRunway] = useState(feature.properties?.runway || '');
-  const [sidType, setSidType] = useState(feature.properties?.['sid-type'] || '0');
-  const [sidTransition, setSidTransition] = useState(feature.properties?.transition || '');
-  const [sidRnav, setSidRnav] = useState(feature.properties?.rnav || 0);
-
-  // Estados para 'sid' (Line)
-  const [sidInformation, setSidInformation] = useState(feature.properties?.information || '');
-
-  // Estados para 'str' (Point)
-  const [strAirportIdentifier, setStrAirportIdentifier] = useState(feature.properties?.['airport-identifier'] || '');
-  const [strRunway, setStrRunway] = useState(feature.properties?.runway || '');
-  const [strSTARType, setStrSTARType] = useState(feature.properties?.['star-type'] || '0'); // Changed to STAR Type
-  const [strTransition, setStrTransition] = useState(feature.properties?.transition || '');
-  const [strRnav, setStrRnav] = useState(feature.properties?.rnav || 0);
-
-  // Estados para 'str' (Line)
-  const [strInformation, setStrInformation] = useState(feature.properties?.information || '');
-
-
   const isPoint = feature.geometry.type === 'Point';
   const isLine = feature.geometry.type === 'LineString';
   const isPolygon = feature.geometry.type === 'Polygon';
@@ -139,20 +120,6 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
         setAirspaceFontSize(feature.properties['font-size'] || 15);
         setMvaDescription(feature.properties.description || '');
         setMvaFontSize(feature.properties['font-size'] || 15);
-        // Initialize SID properties
-        setSidAirportIdentifier(feature.properties?.['airport-identifier'] || '');
-        setSidRunway(feature.properties?.runway || '');
-        setSidType(feature.properties?.['sid-type'] || '0');
-        setSidTransition(feature.properties?.transition || '');
-        setSidRnav(feature.properties?.rnav || 0);
-        setSidInformation(feature.properties?.information || '');
-        // Initialize STAR properties
-        setStrAirportIdentifier(feature.properties?.['airport-identifier'] || '');
-        setStrRunway(feature.properties?.runway || '');
-        setStrSTARType(feature.properties?.['star-type'] || '0'); // Changed to STAR Type
-        setStrTransition(feature.properties?.transition || '');
-        setStrRnav(feature.properties?.rnav || 0);
-        setStrInformation(feature.properties?.information || '');
     }
   }, [feature]);
 
@@ -191,30 +158,6 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
         Object.assign(newProperties, { 'font-size': airspaceFontSize });
     } else if (type === 'mva') {
         Object.assign(newProperties, { description: mvaDescription, 'font-size': mvaFontSize });
-    } else if (type === 'sid') {
-        if (isPoint) {
-            Object.assign(newProperties, { 
-                'airport-identifier': sidAirportIdentifier, 
-                runway: sidRunway, 
-                'sid-type': sidType, 
-                transition: sidTransition, 
-                rnav: sidRnav 
-            });
-        } else if (isLine) {
-            Object.assign(newProperties, { information: sidInformation });
-        }
-    } else if (type === 'str') { // New STAR properties
-        if (isPoint) {
-            Object.assign(newProperties, { 
-                'airport-identifier': strAirportIdentifier, 
-                runway: strRunway, 
-                'star-type': strSTARType, // Changed to STAR Type
-                transition: strTransition, 
-                rnav: strRnav 
-            });
-        } else if (isLine) {
-            Object.assign(newProperties, { information: strInformation });
-        }
     }
 
     const updatedFeature = { ...feature, properties: newProperties };
@@ -306,88 +249,6 @@ const FeatureEditor = ({ feature, onSave, onDelete }: { feature: GeoJSON.Feature
       {isPoint && type === 'mva' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label className="block font-semibold text-neutral-100 mb-2">Description</label> <input type="text" value={mvaDescription} onChange={(e) => setMvaDescription(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label className="block font-semibold text-neutral-100 mb-2">Font Size</label> <input type="number" value={mvaFontSize} onChange={(e) => setMvaFontSize(parseInt(e.target.value, 10) || 15)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> </div> )}
       {type === 'geo' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="color-attribute" className="block font-semibold text-neutral-100 mb-2">Color Attribute</label> <select id="color-attribute" value={colorAttribute} onChange={(e) => setColorAttribute(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value=""></option> <option>APRON</option> <option>BUILDING</option> <option>COAST</option> <option>DANGER</option> <option>PIER</option> <option>PROHIBIT</option> <option>RESTRICT</option> <option>RUNWAY</option> <option>STOPBAR</option> <option>TAXI_CENTER</option> <option>TAXIWAY</option> </select> </div> </div> )}
       {type === 'tfl' && ( <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4"> <div> <label htmlFor="polygon-type" className="block font-semibold text-neutral-100 mb-2">Polygon Type</label> <select id="polygon-type" value={polygonType} onChange={(e) => setPolygonType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"> <option value="STATIC">STATIC</option> <option value="DYNAMIC">DYNAMIC</option> </select> </div> {polygonType === 'DYNAMIC' && ( <div> <label htmlFor="polygon-type-value" className="block font-semibold text-neutral-100 mb-2">Polygon Type Value</label> <input id="polygon-type-value" type="text" value={polygonTypeValue} onChange={(e) => setPolygonTypeValue(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> )} <div> <label htmlFor="fill-color" className="block font-semibold text-neutral-100 mb-2">Fill Color</label> <div className="flex items-center gap-2"> <input id="fill-color-picker" type="color" value={fillColor} onChange={(e) => setFillColor(e.target.value)} className="w-1/4 h-10 p-1 rounded-md bg-neutral-800 cursor-pointer"/> <input id="fill-color-text" type="text" value={fillColor} onChange={(e) => setFillColor(e.target.value)} className="w-3/4 p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> </div> <div> <label htmlFor="stroke-width" className="block font-semibold text-neutral-100 mb-2">Stroke Width</label> <input id="stroke-width" type="number" value={strokeWidth} onChange={(e) => setStrokeWidth(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> <div> <label htmlFor="stroke-color" className="block font-semibold text-neutral-100 mb-2">Stroke Color</label> <div className="flex items-center gap-2"> <input id="stroke-color-picker" type="color" value={strokeColor} onChange={(e) => setStrokeColor(e.target.value)} className="w-1/4 h-10 p-1 rounded-md bg-neutral-800 cursor-pointer"/> <input id="stroke-color-text" type="text" value={strokeColor} onChange={(e) => setStrokeColor(e.target.value)} className="w-3/4 p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/> </div> </div> <div className="flex items-center gap-2"> <input id="fill-color-clear" type="checkbox" checked={fillColorClear} onChange={(e) => setFillColorClear(e.target.checked)} className="form-checkbox h-5 w-5 rounded bg-neutral-800 text-amber-500 border-neutral-600 focus:ring-amber-500"/> <label htmlFor="fill-color-clear" className="text-neutral-100">Fill Color Clear</label> </div> </div> )}
-      
-      {type === 'sid' && isPoint && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-          <div>
-            <label htmlFor="sid-airport-identifier" className="block font-semibold text-neutral-100 mb-2">Airport Identifier</label>
-            <input id="sid-airport-identifier" type="text" value={sidAirportIdentifier} onChange={(e) => setSidAirportIdentifier(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-          </div>
-          <div>
-            <label htmlFor="sid-runway" className="block font-semibold text-neutral-100 mb-2">Runway</label>
-            <input id="sid-runway" type="text" value={sidRunway} onChange={(e) => setSidRunway(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-          </div>
-          <div>
-            <label htmlFor="sid-type" className="block font-semibold text-neutral-100 mb-2">SID Type</label>
-            <select id="sid-type" value={sidType} onChange={(e) => setSidType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-              <option value="0">0=SID</option>
-              <option value="1">1=Transition</option>
-              <option value="2">2=Holding</option>
-              <option value="3">3=IAP</option>
-              <option value="4">4=FAP</option>
-              <option value="5">5=GO Around</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="sid-transition" className="block font-semibold text-neutral-100 mb-2">Transition</label>
-            <input id="sid-transition" type="text" value={sidTransition} onChange={(e) => setSidTransition(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-          </div>
-          <div>
-            <label htmlFor="sid-rnav" className="block font-semibold text-neutral-100 mb-2">RNAV</label>
-            <input id="sid-rnav" type="number" value={sidRnav} onChange={(e) => setSidRnav(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-          </div>
-        </div>
-      )}
-
-      {type === 'sid' && isLine && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-          <div>
-            <label htmlFor="sid-information" className="block font-semibold text-neutral-100 mb-2">Information</label>
-            <input id="sid-information" type="text" value={sidInformation} onChange={(e) => setSidInformation(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-          </div>
-        </div>
-      )}
-
-      {type === 'str' && isPoint && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-          <div>
-            <label htmlFor="str-airport-identifier" className="block font-semibold text-neutral-100 mb-2">Airport Identifier</label>
-            <input id="str-airport-identifier" type="text" value={strAirportIdentifier} onChange={(e) => setStrAirportIdentifier(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-          </div>
-          <div>
-            <label htmlFor="str-runway" className="block font-semibold text-neutral-100 mb-2">Runway</label>
-            <input id="str-runway" type="text" value={strRunway} onChange={(e) => setStrRunway(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-          </div>
-          <div>
-            <label htmlFor="str-star-type" className="block font-semibold text-neutral-100 mb-2">STAR Type</label>
-            <select id="str-star-type" value={strSTARType} onChange={(e) => setStrSTARType(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600">
-              <option value="0">0=STAR</option>
-              <option value="1">1=Transition</option>
-              <option value="2">2=Holding</option>
-              <option value="3">3=IAP</option>
-              <option value="4">4=FAP</option>
-              <option value="5">5=GO Around</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="str-transition" className="block font-semibold text-neutral-100 mb-2">Transition</label>
-            <input id="str-transition" type="text" value={strTransition} onChange={(e) => setStrTransition(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-          </div>
-          <div>
-            <label htmlFor="str-rnav" className="block font-semibold text-neutral-100 mb-2">RNAV</label>
-            <input id="str-rnav" type="number" value={strRnav} onChange={(e) => setStrRnav(parseInt(e.target.value, 10) || 0)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-          </div>
-        </div>
-      )}
-
-      {type === 'str' && isLine && (
-        <div className="border-t border-neutral-700 pt-4 mt-4 space-y-4">
-          <div>
-            <label htmlFor="str-information" className="block font-semibold text-neutral-100 mb-2">Information</label>
-            <input id="str-information" type="text" value={strInformation} onChange={(e) => setStrInformation(e.target.value)} className="w-full p-2 rounded-md bg-neutral-800 text-white border border-neutral-600"/>
-          </div>
-        </div>
-      )}
       
       <button 
         onClick={handleSave}
@@ -503,9 +364,15 @@ type SidebarProps = {
   exportOutput: string;
   onExportOutputChange: (value: string) => void;
   tiffInputRef: React.RefObject<HTMLInputElement>;
+  onAddLabel: (features: GeoJSON.Feature<GeoJSON.LineString>[]) => void;
+  onCancelLabel: () => void;
+  onGetCoordinate: () => void;
+  labelCoordinates: { lat: number, lon: number } | null;
+  temporaryLabel: LabelProperties | null;
+  setTemporaryLabel: React.Dispatch<React.SetStateAction<LabelProperties | null>>;
 };
 
-const Sidebar = ({ view, onFileSelect, onOpacityChange, activeTab, setActiveTab, selectedFeature, onFeatureUpdate, onDeleteFeature, tiffBlob, onRemoveTiff, onExport, exportOutput, onExportOutputChange, tiffInputRef }: SidebarProps) => {
+const Sidebar = ({ view, onFileSelect, onOpacityChange, activeTab, setActiveTab, selectedFeature, onFeatureUpdate, onDeleteFeature, tiffBlob, onRemoveTiff, onExport, exportOutput, onExportOutputChange, tiffInputRef, onAddLabel, onCancelLabel, onGetCoordinate, labelCoordinates, temporaryLabel, setTemporaryLabel }: SidebarProps) => {
 
   const renderTabContent = () => {
     switch (activeTab) {
@@ -515,6 +382,15 @@ const Sidebar = ({ view, onFileSelect, onOpacityChange, activeTab, setActiveTab,
         }
         if (view === 'export-form') {
           return <ExportForm onExport={onExport} />;
+        }
+        if (view === 'label-generator' && temporaryLabel) {
+          return <LabelGeneratorForm 
+                    onAddLabel={onAddLabel} 
+                    onCancel={onCancelLabel} 
+                    onGetCoordinate={onGetCoordinate}
+                    labelProps={temporaryLabel}
+                    setLabelProps={setTemporaryLabel}
+                 />;
         }
         return (
           <div className="text-center text-neutral-400 p-8">
